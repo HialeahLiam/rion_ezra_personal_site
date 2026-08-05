@@ -1,0 +1,4 @@
+# Upload ledger: page/filename -> Sanity asset _id. Machine-local cache that
+# makes upload-to-sanity.ts re-runs cheap. Safe to delete (costs a re-query,
+# not a re-upload) and not worth sharing between machines.
+.upload-state.json
