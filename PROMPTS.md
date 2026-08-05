@@ -58,6 +58,12 @@ git worktree add ../rz-components -b track/components
 git worktree add ../rz-pipeline   -b track/pipeline
 ```
 
+`assets/` is gitignored, so it will **not** appear in the worktrees. Track 1C needs it — symlink it in:
+
+```bash
+ln -s ~/Documents/rionezra-port/assets ~/Documents/rz-pipeline/assets
+```
+
 You now have three new sibling folders next to the repo:
 
 ```
@@ -127,7 +133,8 @@ If this feels like more machinery than you want: skip the worktrees, stay in `~/
 > Build the asset pipeline. **Only touch `scripts/`** — other sessions are working in `sanity/` and `src/components/`.
 >
 > 1. Run the existing `scripts/convert-gifs.sh` on `assets/` and report the size reduction. There are 20 animated GIFs, about 100MB, and they're the biggest performance liability on the site.
-> 2. Write `scripts/upload-to-sanity.ts` — reads `manifest-enriched.json`, uploads each asset to Sanity, and creates `mediaItem` documents with `aspectRatio` prefilled from the manifest. For the 20 converted GIFs, upload the mp4/webm from `assets-video/` plus the poster frame instead of the GIF. Group into `gallery` documents by the manifest's `page` field: portfolio, human, film, wtf, home. Make it idempotent — safe to re-run without creating duplicates. Read credentials from env vars, never hardcode.
+> 2. Run `scripts/extract-order.sh` to generate `gallery-order.json`. This is the curated gallery sequence — `manifest-enriched.json` is alphabetical and would scramble every gallery.
+> 3. Write `scripts/upload-to-sanity.ts` — **orders each gallery's `mediaItem` array from `gallery-order.json`**, and uses `manifest-enriched.json` only for dimensions and aspect ratios. For the 20 converted GIFs, upload the mp4/webm from `assets-video/` plus the poster frame instead of the GIF. Group into `gallery` documents by the manifest's `page` field: portfolio, human, film, wtf, home. Make it idempotent — safe to re-run without creating duplicates. Read credentials from env vars, never hardcode.
 > 3. Write `scripts/audit-assets.ts` — flags the 12 files under 1500px wide and anything over 5MB after conversion, as a checklist for Rion.
 >
 > Skip `Website+GRAIN.jpg` — it's a site-wide grain texture, not a portfolio photo.

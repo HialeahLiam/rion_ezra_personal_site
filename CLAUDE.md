@@ -132,12 +132,48 @@ live site, not a failed download. Those two episode pages are just sparse.
 Use the same `MasonryGrid` component but let it adapt to the ratios it's given —
 don't hardcode a portrait bias.
 
+### ⚠️ Gallery order lives in `gallery-order.json`, not the manifest
+
+`manifest-enriched.json` is sorted **alphabetically** — the download script ran
+`sort -u` and discarded the sequence. Uploading in manifest order would scramble
+every gallery and break non-negotiable #2.
+
+Run `scripts/extract-order.sh` to produce `gallery-order.json`, which lists each
+page's filenames in true DOM order. **The upload script must order `mediaItem`
+arrays from `gallery-order.json` and use the manifest only for dimensions.**
+
+Portfolio's real first four: `Web.jpg`, `A7R03574-Edit.jpg`, `A7R00811-Edit.jpg`,
+`2025.06.12_Stop+Motion.mp4.gif`.
+
 ### Duplicate filenames across pages
 
 Ten filenames appear on more than one page. `p2.jpg` shows up 5 times and is
 byte-identical each time, but **`Website+GRAIN.jpg` has two distinct versions**.
 Key assets on `page + filename`, never filename alone, or the upload will
 silently collapse them.
+
+### ⚠️ Case-collision data loss — 3 portfolio images are missing
+
+`/portfolio` has **100 gallery images. Only 97 are on disk.**
+
+The page carries four distinct assets whose names collide on a case-insensitive
+APFS volume — `Web.jpg` plus **three different** `WEB.jpg` files, each under its
+own CDN UUID:
+
+```
+Web.jpg   ac37fbb5…      ← survived
+WEB.jpg   e698acf4…      ← overwritten
+WEB.jpg   d6965eff…      ← overwritten
+WEB.jpg   fad575d7…      ← overwritten
+```
+
+`download-rionezra-assets.sh` names files by basename, so all four wrote to the
+same path. `extract-order.sh` dedupes by basename too, so `gallery-order.json`
+also collapses them and reports 98 rather than 100.
+
+**Both scripts must key on the CDN UUID, not the basename** — e.g. save as
+`<uuid8>_<filename>`. Fixing only the downloader leaves the ordering wrong.
+Until this is fixed, `/portfolio` is missing three photographs.
 
 ### The GIF problem
 
@@ -151,7 +187,23 @@ Convert to mp4 + webm and serve as `<video autoplay muted loop playsinline>`. Ex
 
 **There is a typo in Rion's own copy on `/247`:** "treacherous criminal udnerwolrd". Fix it when porting the text, and tell Liam so he can confirm with Rion.
 
-`Website+GRAIN.jpg` is a site-wide grain overlay texture, not a photo. It appears under multiple pages.
+### ⚠️ `Website+GRAIN.jpg` is a photograph, not a texture
+
+An earlier version of this file described it as a site-wide grain overlay and told
+the pipeline to skip it. **That was wrong.** It is a 2500×2000 photo of a phone
+displaying "RION EZRA" — it *is* the homepage overlap image, and it doubles as the
+header logo mark on every page, which is why it appears in all 13 directories.
+
+Do not skip it. `/` has no other imagery; skipping it leaves the homepage empty.
+
+Two distinct versions exist:
+
+| md5 | Pages | Role |
+|---|---|---|
+| `ee6950e1` | home, portfolio, film, and all 8 film pages | Homepage hero / header mark |
+| `ca39f92a` | human, wtf | Different photo, same filename |
+
+Key on `page + filename`, or the two will collapse into one.
 
 ---
 

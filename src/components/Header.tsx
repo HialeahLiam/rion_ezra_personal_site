@@ -15,34 +15,38 @@ export default function Header() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 h-header bg-bg">
       <div className="flex h-header items-center justify-between px-5 md:px-8">
-        <Link
-          href="/"
-          aria-label="Rion Ezra — home"
-          className="block size-[26px] bg-black transition-opacity duration-[140ms] ease-in-out hover:opacity-60"
-        />
+        {/* Logo + nav cluster together on the left, as on the original site —
+            the nav is not a right-aligned counterweight to the mark. */}
+        <div className="flex items-center">
+          <Link
+            href="/"
+            aria-label="Rion Ezra — home"
+            className="block size-[26px] shrink-0 bg-black transition-opacity duration-[140ms] ease-in-out hover:opacity-60"
+          />
 
-        {/* Desktop nav — 768px and up */}
-        <nav className="hidden md:block" aria-label="Primary">
-          <ul className="flex items-center gap-8">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={isActive(item.href) ? "page" : undefined}
-                  className={[
-                    "font-ui text-[14px] leading-none tracking-ui text-ink uppercase",
-                    "border-b pb-[3px] transition-colors duration-[140ms] ease-in-out",
-                    isActive(item.href)
-                      ? "border-black text-black"
-                      : "border-transparent hover:text-black",
-                  ].join(" ")}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+          {/* Desktop nav — 768px and up */}
+          <nav className="ml-5 hidden md:block" aria-label="Primary">
+            <ul className="flex items-center gap-4">
+              {NAV_ITEMS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive(item.href) ? "page" : undefined}
+                    className={[
+                      "font-ui text-[14px] leading-none tracking-ui text-ink uppercase",
+                      "border-b pb-[3px] transition-colors duration-[140ms] ease-in-out",
+                      isActive(item.href)
+                        ? "border-black text-black"
+                        : "border-transparent hover:text-black",
+                    ].join(" ")}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
 
         {/* Mobile toggle — under 768px */}
         <button
