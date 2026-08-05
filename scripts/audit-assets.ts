@@ -37,7 +37,6 @@ import {
   resolveAssets,
   GALLERY_ORDER_PATH,
   ROOT,
-  SKIP_FILENAMES,
   type ResolvedAsset,
 } from "./lib/manifest";
 import { existsSync } from "node:fs";
@@ -85,19 +84,20 @@ function main() {
 
   const manifest = readManifest();
   const assets = resolveAssets(manifest);
+  // Nothing is globally skipped any more. The header mark used to be dropped
+  // here as a "grain texture"; it is the homepage hero and must be audited too.
   const skipped = manifest.length - assets.length;
 
   const unconverted = assets.filter((a) => a.isVideo && missingPaths(a).length > 0);
 
-  // A page that appears in the manifest but has nothing left after the grain
-  // texture is skipped has no usable imagery at all — worth surfacing loudly.
+  // A page in the manifest with no usable imagery at all — worth surfacing loudly.
   const pagesInManifest = new Set(manifest.map((entry) => entry.page));
   const pagesWithAssets = new Set(assets.map((asset) => asset.page));
   const emptyPages = [...pagesInManifest].filter((page) => !pagesWithAssets.has(page)).sort();
 
-  // Images the live site shows that never made it into assets/. The known case
-  // is portfolio's Web.jpg / WEB.jpg — two distinct images whose names collide
-  // on a case-insensitive filesystem, so one silently overwrote the other.
+  // Images the live site shows that never made it into assets/. Should be empty
+  // now that assets are keyed on the CDN UUID — the Web.jpg / WEB.jpg case
+  // collision that used to drop three portfolio photographs here is fixed.
   const notDownloaded: Array<{ page: string; filename: string }> = [];
   if (existsSync(GALLERY_ORDER_PATH)) {
     for (const gallery of orderGalleries(assets, readGalleryOrder())) {
@@ -115,7 +115,7 @@ function main() {
     const kind = asset.isVideo ? ("video" as const) : ("image" as const);
     const base = {
       page: asset.page,
-      filename: asset.filename,
+      filename: asset.assetKey,
       kind,
       width: asset.width,
       height: asset.height,
@@ -209,8 +209,7 @@ function renderMarkdown(input: {
   lines.push(
     `Scanned **${assets.length}** assets across **${new Set(assets.map((a) => a.page)).size}** pages ` +
       `(${videoCount} animated GIFs measured as converted video). ` +
-      `${skipped} entr${skipped === 1 ? "y" : "ies"} skipped: ${[...SKIP_FILENAMES].join(", ")} — ` +
-      "site-wide grain texture, handled in CSS.",
+      `${skipped === 0 ? "No entries skipped" : `${skipped} entries skipped`}.`,
   );
   lines.push("");
 

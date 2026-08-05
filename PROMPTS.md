@@ -169,13 +169,21 @@ Then one session:
 
 > Read CLAUDE.md fully first. Phases 0, 1A, 1B and 1C are merged: foundation, Sanity layer, components, pipeline.
 >
-> Wire the five real pages using the existing components and GROQ queries. Do not rewrite the components — if one needs a change, change it in place and tell me why.
+> Content is already in Sanity: 367 mediaItems across 13 galleries, verified in Rion's curated order. Wire the pages using the existing components and GROQ queries. Do not rewrite the components — if one needs a change, change it in place and tell me why.
 >
-> - `/` — Marquee with `ERROR 404:` plus the static overlap image (negative margin + z-index across the section boundary, **not** parallax) and `DIRECTOR | PRODUCER | PHOTOGRAPHER` right-aligned above the fold
-> - `/portfolio` — MasonryGrid from the portfolio gallery, 99 items
-> - `/human` — same grid, 33 items
-> - `/film` — featured reel, "Latest Work", then the Into The Rabbit Den series in episode order, using LiteYouTube and the converted videos
+> **Five top-level routes:**
+>
+> - `/` — Marquee with `ERROR 404:` plus the static overlap image (negative margin + z-index across the section boundary, **not** parallax) and `DIRECTOR | PRODUCER | PHOTOGRAPHER` right-aligned above the fold. The image is the `home` gallery's single item.
+> - `/portfolio` — MasonryGrid, 99 items, portrait-heavy
+> - `/human` — same grid, 32 items, portrait-heavy
+> - `/film` — index of the film work: featured reel, "Latest Work", the Into The Rabbit Den series. Each project links to its own detail page.
 > - `/wtf` — About: bio, mailto rion@rionezra.com, Instagram @rionofphoenix, and the ERROR 404 marquee. No contact form.
+>
+> **Plus 8 film detail routes** — build as ONE dynamic route `/[project]`, not eight pages. Slugs are live URLs and must be preserved exactly: `247`, `itrd`, `intro`, `insane`, `eloise`, `anticipation`, `better`, `imsrry`. Each renders its video, its synopsis, and its own stills gallery. See `film-projects.json` for titles, video IDs, episode numbers, and synopses.
+>
+> **`/itrd` is Vimeo, every other film is YouTube.** The player must handle both. Film stills are ~95% landscape, unlike `/portfolio` and `/human` — don't force a portrait-tuned grid on them.
+>
+> Also style `/_not-found` — `ERROR 404:` is the site's brand motif, so that page should use the marquee rather than Next's default.
 >
 > Then add metadata per route, `sitemap.ts`, `robots.ts`, and Open Graph images.
 >

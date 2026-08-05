@@ -8,13 +8,17 @@
  *
  * TWO SOURCES, TWO JOBS — do not conflate them:
  *   manifest-enriched.json  dimensions, aspectRatio, orientation, animated flag.
- *                           It is ALPHABETICAL. The downloader ran `sort -u`
- *                           over the image URLs, which deduped correctly but
- *                           destroyed the sequence. It carries no order.
  *   gallery-order.json      Rion's curated per-page order, recovered from the
  *                           live DOM by scripts/extract-order.sh. This is the
  *                           ordering authority. Ordering galleries from the
- *                           manifest instead would silently scramble all 13.
+ *                           manifest instead would risk scrambling all 13.
+ *
+ * THE HEADER MARK: gallery-order.json lists 78e68c0a_Website+GRAIN.jpg at index 0
+ * of all 13 pages, because the header logo precedes gallery content in the DOM.
+ * orderGalleries() strips it from the 12 non-`home` galleries and keeps it on
+ * `home`, where it is the actual homepage overlap photo. It is NOT a grain
+ * texture and it does upload — an earlier version of this script skipped it
+ * entirely, which left the homepage with no imagery at all.
  *
  * Requires (never hardcode these):
  *   SANITY_PROJECT_ID     also accepts NEXT_PUBLIC_SANITY_PROJECT_ID / SANITY_STUDIO_PROJECT_ID
@@ -30,10 +34,10 @@
  *   --force-order         reset gallery item order to manifest order (see below)
  *
  * IDEMPOTENCY — safe to re-run:
- *   - Document _ids are derived from `page + filename`, so a re-run targets the
- *     same documents instead of creating new ones. Never key on filename alone:
- *     ten filenames repeat across pages and Website+GRAIN.jpg has two distinct
- *     versions (that one is skipped here — it is a CSS grain texture).
+ *   - Document _ids are derived from `page + assetKey`, so a re-run targets the
+ *     same documents instead of creating new ones. Never key on the basename:
+ *     filenames repeat across pages, and /portfolio alone has four distinct
+ *     photographs named Web.jpg / WEB.jpg that would collapse into one document.
  *   - Binaries are deduped three ways: a local ledger at
  *     scripts/.upload-state.json, then a sha1hash lookup against the dataset,
  *     then Sanity's own hash dedupe. Deleting the ledger costs a query, not a
@@ -49,10 +53,12 @@
  * uploads the mp4 + webm + poster frame from assets-video/ and marks the
  * mediaItem as kind "video".
  *
- * SCHEMA FIELD NAMES: the sanity/ schema is being written in a parallel
- * session. The field names this script writes are collected in MEDIA_FIELDS /
- * GALLERY_FIELDS below — if the schema lands with different names, edit those
- * two objects rather than hunting through the file.
+ * SCHEMA FIELD NAMES: collected in MEDIA_FIELDS / GALLERY_FIELDS below and
+ * verified against sanity/schemaTypes/{mediaItem,gallery}.ts. If the schema
+ * changes, edit those two objects rather than hunting through the file. Note
+ * `mediaItem.source` and `mediaItem.video` are objects, and the gallery's array
+ * is `media` — an earlier draft wrote flat `sourcePage` and an `items` array,
+ * which the Studio silently ignored, so galleries rendered empty.
  */
 
 import { createHash } from "node:crypto";
@@ -63,6 +69,7 @@ import { createClient, type SanityClient } from "@sanity/client";
 
 import {
   FILM_PROJECT_PAGES,
+  HEADER_MARK_KEY,
   TOP_LEVEL_PAGES,
   documentId,
   formatBytes,
@@ -84,31 +91,48 @@ const API_VERSION = process.env.SANITY_API_VERSION ?? "2024-10-01";
 const LEDGER_PATH = path.join(ROOT, "scripts", ".upload-state.json");
 const MUTATION_BATCH_SIZE = 40;
 
-/** Field names on the `mediaItem` document. Realign here if the schema differs. */
+/**
+ * Field names on the `mediaItem` document, matched against
+ * sanity/schemaTypes/mediaItem.ts. `source` and `video` are OBJECTS in the
+ * schema, not flat fields — writing sourcePage/videoMp4 puts the data somewhere
+ * the Studio cannot see.
+ */
 const MEDIA_FIELDS = {
   type: "mediaItem",
-  title: "title",
   alt: "alt",
   kind: "kind",
   aspectRatio: "aspectRatio",
-  width: "width",
-  height: "height",
-  orientation: "orientation",
   image: "image",
   poster: "poster",
-  videoMp4: "videoMp4",
-  videoWebm: "videoWebm",
-  sourcePage: "sourcePage",
-  sourceFilename: "sourceFilename",
+  video: "video",
+  source: "source",
 } as const;
 
-/** Field names on the `gallery` document. */
+/** Field names on the `gallery` document, per sanity/schemaTypes/gallery.ts. */
 const GALLERY_FIELDS = {
   type: "gallery",
   title: "title",
   slug: "slug",
-  items: "items",
+  media: "media",
 } as const;
+
+/**
+ * Fields an earlier version of this script wrote that the schema never defined.
+ * The Studio flags unknown fields on every document that carries them, so they
+ * are unset on each run rather than left to rot. Safe to delete this once the
+ * dataset has been through one clean pass.
+ */
+const LEGACY_MEDIA_FIELDS = [
+  "title",
+  "width",
+  "height",
+  "orientation",
+  "videoMp4",
+  "videoWebm",
+  "sourcePage",
+  "sourceFilename",
+];
+const LEGACY_GALLERY_FIELDS = ["items"];
 
 const GALLERY_TITLES: Record<string, string> = {
   portfolio: "Portfolio",
@@ -128,7 +152,7 @@ const GALLERY_TITLES: Record<string, string> = {
 
 type AssetKind = "image" | "file";
 
-/** page/filename -> { role -> sanity asset _id } */
+/** page/assetKey -> { role -> sanity asset _id } */
 type Ledger = Record<string, Record<string, string>>;
 
 interface UploadPlanItem {
@@ -250,7 +274,7 @@ function uploadPlanFor(asset: ResolvedAsset): UploadPlanItem[] {
       role: "image",
       kind: "image",
       filePath: asset.sourcePath,
-      contentType: contentTypeFor(asset.format, asset.filename),
+      contentType: contentTypeFor(asset.format, asset.originalFilename),
     },
   ];
 }
@@ -273,21 +297,19 @@ function fileRef(assetId: string) {
  */
 function mediaItemFields(asset: ResolvedAsset, assetIds: Record<string, string>) {
   const F = MEDIA_FIELDS;
-  const title = humanizeFilename(asset.filename);
+  // Title/alt read better from the CDN basename than from the uuid-prefixed key.
+  const title = humanizeFilename(asset.originalFilename);
 
   const set: Record<string, unknown> = {
     [F.kind]: asset.isVideo ? "video" : "image",
     [F.aspectRatio]: asset.aspectRatio,
-    [F.width]: asset.width,
-    [F.height]: asset.height,
-    [F.orientation]: asset.orientation,
-    [F.sourcePage]: asset.page,
-    [F.sourceFilename]: asset.filename,
+    // Collapsed "Where this came from" fieldset. assetKey, not the basename —
+    // it is what identifies the file on disk and in gallery-order.json.
+    [F.source]: { page: asset.page, filename: asset.assetKey },
   };
 
   if (asset.isVideo) {
-    set[F.videoMp4] = fileRef(assetIds.mp4);
-    set[F.videoWebm] = fileRef(assetIds.webm);
+    set[F.video] = { mp4: fileRef(assetIds.mp4), webm: fileRef(assetIds.webm) };
     set[F.poster] = imageRef(assetIds.poster);
   } else {
     set[F.image] = imageRef(assetIds.image);
@@ -295,7 +317,6 @@ function mediaItemFields(asset: ResolvedAsset, assetIds: Record<string, string>)
 
   // alt is required by the schema but is Rion's to write — seed it, never overwrite.
   const setIfMissing: Record<string, unknown> = {
-    [F.title]: title,
     [F.alt]: title,
   };
 
@@ -362,7 +383,7 @@ async function main() {
   if (unordered.length > 0) {
     console.warn("On disk but not referenced by the live page — appended after the curated run:");
     for (const g of unordered) {
-      console.warn(`  ${g.page}: ${g.notInLiveOrder.map((a) => a.filename).join(", ")}`);
+      console.warn(`  ${g.page}: ${g.notInLiveOrder.map((a) => a.assetKey).join(", ")}`);
     }
     console.warn("");
   }
@@ -456,11 +477,11 @@ async function main() {
     let tx = client.transaction();
     for (const asset of batch) {
       const ids = assetIdsByKey.get(asset.key)!;
-      const id = documentId("mediaItem", asset.page, asset.filename);
+      const id = documentId("mediaItem", asset.page, asset.assetKey);
       const { set, setIfMissing } = mediaItemFields(asset, ids);
       tx = tx
         .createIfNotExists({ _id: id, _type: MEDIA_FIELDS.type })
-        .patch(id, (p) => p.set(set).setIfMissing(setIfMissing));
+        .patch(id, (p) => p.set(set).setIfMissing(setIfMissing).unset(LEGACY_MEDIA_FIELDS));
     }
     await tx.commit({ visibility: "async" });
     console.log(`  ${Math.min(i + batch.length, assets.length)}/${assets.length}`);
@@ -472,19 +493,23 @@ async function main() {
   for (const { page, assets: pageAssets } of galleries) {
     const id = galleryId(page);
     // Already in Rion's curated order — orderGalleries did the sequencing.
-    const wantedKeys = pageAssets.map((a) => documentId("mediaItem", a.page, a.filename));
+    const wantedKeys = pageAssets.map((a) => documentId("mediaItem", a.page, a.assetKey));
 
     await client.createIfNotExists({
       _id: id,
       _type: GALLERY_FIELDS.type,
       [GALLERY_FIELDS.title]: GALLERY_TITLES[page] ?? page,
       [GALLERY_FIELDS.slug]: { _type: "slug", current: page },
-      [GALLERY_FIELDS.items]: [],
+      [GALLERY_FIELDS.media]: [],
     });
+
+    // Drop the `items` array an earlier version wrote — the schema field is
+    // `media`, so anything left in `items` is invisible in the Studio.
+    await client.patch(id).unset(LEGACY_GALLERY_FIELDS).commit({ visibility: "async" });
 
     const existing =
       (await client.fetch<Array<{ _key: string }> | null>(
-        `*[_id == $id][0].${GALLERY_FIELDS.items}[]{_key}`,
+        `*[_id == $id][0].${GALLERY_FIELDS.media}[]{_key}`,
         { id },
       )) ?? [];
     const existingKeys = new Set(existing.map((item) => item._key));
@@ -500,7 +525,7 @@ async function main() {
         .patch(id)
         .set({
           [GALLERY_FIELDS.title]: GALLERY_TITLES[page] ?? page,
-          [GALLERY_FIELDS.items]: wantedKeys.map(toItem),
+          [GALLERY_FIELDS.media]: wantedKeys.map(toItem),
         })
         .commit({ visibility: "async" });
       console.log(`  ${page}: order reset to gallery-order.json — ${wantedKeys.length} item(s)`);
@@ -515,8 +540,8 @@ async function main() {
 
     await client
       .patch(id)
-      .setIfMissing({ [GALLERY_FIELDS.items]: [] })
-      .insert("after", `${GALLERY_FIELDS.items}[-1]`, additions.map(toItem))
+      .setIfMissing({ [GALLERY_FIELDS.media]: [] })
+      .insert("after", `${GALLERY_FIELDS.media}[-1]`, additions.map(toItem))
       .commit({ visibility: "async" });
     console.log(`  ${page}: +${additions.length} item(s) appended (${existingKeys.size} kept in place)`);
   }
@@ -541,8 +566,20 @@ function reportDryRun(galleries: OrderedGallery[]) {
       `  ${galleryId(page).padEnd(22)} ${String(list.length).padStart(3)} item(s)` +
         `${videos ? `, ${videos} video` : ""}  [${role}]`,
     );
-    // First few confirm at a glance that this is the curated run, not A-Z.
-    console.log(`    1..3  ${list.slice(0, 3).map((a) => a.filename).join("  ")}`);
+    // First few confirm at a glance that this is the curated run, not A-Z, and
+    // that the header logo is no longer sitting at the front.
+    console.log(`    1..3  ${list.slice(0, 3).map((a) => a.assetKey).join("  ")}`);
+  }
+
+  const dropped = galleries.filter((g) => g.headerMarkDropped).map((g) => g.page);
+  const kept = galleries.filter(
+    (g) => !g.headerMarkDropped && g.assets.some((a) => a.assetKey === HEADER_MARK_KEY),
+  );
+  console.log(
+    `\n  header mark stripped from ${dropped.length} gallery(ies): ${dropped.join(", ") || "none"}`,
+  );
+  for (const g of kept) {
+    console.log(`  header mark KEPT on '${g.page}' — it is the homepage overlap photo, not chrome`);
   }
 
   const totalBytes = assets.reduce((sum, asset) => {
