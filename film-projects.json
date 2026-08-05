@@ -1,0 +1,110 @@
+{
+  "_comment": "Content for the 8 film detail pages, scraped from the live site. Seed data for the filmProject and series Sanity documents. Synopsis text is verbatim from rionezra.com except where noted.",
+
+  "series": [
+    {
+      "slug": "itrd",
+      "title": "Into The Rabbit Den",
+      "platform": "vimeo",
+      "videoId": "983418812",
+      "url": "https://vimeo.com/983418812",
+      "logline": "A kid on the run collides with a group of teenage serial killers road-tripping across America.",
+      "assetDir": "assets/itrd",
+      "assetCount": 34,
+      "note": "Series hub page. The only Vimeo embed on the site."
+    }
+  ],
+
+  "projects": [
+    {
+      "slug": "247",
+      "title": "24/7",
+      "platform": "youtube",
+      "videoId": "kiHwIIGQpr4",
+      "series": null,
+      "episode": null,
+      "synopsis": "In a fractured timeline where peril skulks in every shadow, Nic Suarez navigates a treacherous criminal underworld to save a girl caught at the center of it.",
+      "synopsisNote": "Live site reads 'udnerwolrd' — typo corrected here. Confirm with Rion.",
+      "assetDir": "assets/247",
+      "assetCount": 33,
+      "alsoFeaturedOn": "/film"
+    },
+    {
+      "slug": "intro",
+      "title": "Intro (Ep 1)",
+      "platform": "youtube",
+      "videoId": "9j2iHrU_qMg",
+      "series": "itrd",
+      "episode": 1,
+      "synopsis": "An exploration of addiction, love, sex, and murder…",
+      "assetDir": "assets/intro",
+      "assetCount": 3,
+      "note": "Sparse page — only 2 stills plus the grain texture. Verified against the live site."
+    },
+    {
+      "slug": "insane",
+      "title": "Insane (Ep 2)",
+      "platform": "youtube",
+      "videoId": "MRcsR7bwdSI",
+      "series": "itrd",
+      "episode": 2,
+      "synopsis": "An exploration of addiction, love, sex, and murder…",
+      "assetDir": "assets/insane",
+      "assetCount": 33
+    },
+    {
+      "slug": "eloise",
+      "title": "Eloise (Ep 3)",
+      "platform": "youtube",
+      "videoId": "x0zII7KLjhI",
+      "series": "itrd",
+      "episode": 3,
+      "synopsis": "An exploration of addiction, love, sex, and murder…",
+      "assetDir": "assets/eloise",
+      "assetCount": 33,
+      "note": "Rion's asset filenames spell this 'Eliose' — the page title is 'Eloise'. Use Eloise."
+    },
+    {
+      "slug": "anticipation",
+      "title": "Anticipation (Ep 4)",
+      "platform": "youtube",
+      "videoId": "IQDgpyq6vVE",
+      "series": "itrd",
+      "episode": 4,
+      "synopsis": "An exploration of addiction, love, sex, and murder…",
+      "assetDir": "assets/anticipation",
+      "assetCount": 33
+    },
+    {
+      "slug": "better",
+      "title": "Better (Ep 5)",
+      "platform": "youtube",
+      "videoId": "kDaqe5zTAUY",
+      "series": "itrd",
+      "episode": 5,
+      "synopsis": "An exploration of addiction, love, sex, and murder…",
+      "assetDir": "assets/better",
+      "assetCount": 3,
+      "note": "Sparse page — only 2 stills plus the grain texture. Verified against the live site."
+    },
+    {
+      "slug": "imsrry",
+      "title": "I'm Sorry I'm Sorry",
+      "platform": "youtube",
+      "videoId": "dhyVJTDR_PE",
+      "series": null,
+      "episode": null,
+      "synopsis": "Alcoholism, responsibility, and running late.",
+      "assetDir": "assets/imsrry",
+      "assetCount": 45
+    }
+  ],
+
+  "_buildNotes": [
+    "All 8 slugs are live URLs — preserve them exactly.",
+    "Build as one dynamic route /[project], not 8 hardcoded pages.",
+    "The player component must handle BOTH YouTube and Vimeo. /itrd is Vimeo.",
+    "Episodes 1-5 share the same logline; that is intentional, not a scrape error.",
+    "Film stills are ~95% landscape, unlike /portfolio and /human which are portrait-heavy."
+  ]
+}

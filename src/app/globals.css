@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design tokens — see CLAUDE.md. Near-monochrome, two-tone background.
+   Sections alternate --bg and --surface; that banding is the page structure.
+--------------------------------------------------------------------------- */
+
+:root {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --ink: #28282a;
+  --black: #000000;
+  --overlay: rgba(40, 40, 42, 0.5);
+
+  /* Layout */
+  --header-height: 93px;
+
+  /* Type */
+  --tracking-display: -0.08em;
+  --tracking-ui: 0.02em;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-black: var(--black);
+  --color-overlay: var(--overlay);
+
+  /* font-display / font-ui / font-accent */
+  --font-display: var(--font-archivo);
+  --font-display--font-variation-settings: "wdth" 125;
+  --font-ui: var(--font-inter);
+  --font-accent: var(--font-courier);
+
+  /* tracking-display / tracking-ui */
+  --tracking-display: -0.08em;
+  --tracking-ui: 0.02em;
+
+  --spacing-header: var(--header-height);
+
+  /* Fluid display size. Tops out at the 82.8px measured on the live site but
+     scales down so a long word like PORTFOLIO cannot overflow a phone —
+     at 82.8px it is ~480px wide against 335px of usable 375px viewport. */
+  --text-display-lg: clamp(2.375rem, 9vw, 5.175rem);
+
+  /* The site is a fixed near-white canvas — no dark mode. */
+}
+
+/* Bundled display treatment: family + Expanded width + 700 + the -0.08em
+   compression that makes the type read as Rion's and not a template's. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 125;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  color: var(--black);
+  text-transform: uppercase;
+  line-height: 0.95;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    /* Keep in-page anchors clear of the fixed header. */
+    scroll-padding-top: var(--header-height);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-weight: 400;
+    letter-spacing: var(--tracking-ui);
+  }
+
+  /* Brutalist: hard edges everywhere by default. */
+  button,
+  input,
+  a {
+    border-radius: 0;
+  }
+}
+
+/* The motion budget is small but it is all decorative — the 18s marquee and the
+   fade/rise reveals. Honour a reduced-motion preference site-wide so later
+   phases inherit this instead of each re-implementing it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

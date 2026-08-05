@@ -1,0 +1,22 @@
+# Film project video embeds — rionezra.com
+# Hand-maintained. The download script writes to video-embeds.txt instead,
+# so re-running it will not clobber this file.
+#
+# Every project on /film links to its own detail page. The video lives on the
+# detail page, not on /film itself. All 8 are accounted for.
+#
+# page, title, platform, id, url
+
+/247,            24/7,                         youtube, kiHwIIGQpr4, https://youtu.be/kiHwIIGQpr4
+/itrd,           Into The Rabbit Den (series), vimeo,   983418812,   https://vimeo.com/983418812
+/intro,          Intro (Ep 1),                 youtube, 9j2iHrU_qMg, https://youtu.be/9j2iHrU_qMg
+/insane,         Insane (Ep 2),                youtube, MRcsR7bwdSI, https://youtu.be/MRcsR7bwdSI
+/eloise,         Eloise (Ep 3),                youtube, x0zII7KLjhI, https://youtu.be/x0zII7KLjhI
+/anticipation,   Anticipation (Ep 4),          youtube, IQDgpyq6vVE, https://youtu.be/IQDgpyq6vVE
+/better,         Better (Ep 5),                youtube, kDaqe5zTAUY, https://youtu.be/kDaqe5zTAUY
+/imsrry,         I'm Sorry I'm Sorry,          youtube, dhyVJTDR_PE, https://youtu.be/dhyVJTDR_PE
+
+# NOTE: /itrd is the only Vimeo embed. The player component must handle both
+# platforms, not just YouTube.
+#
+# kiHwIIGQpr4 (24/7) also appears embedded directly on /film as the featured reel.
