@@ -14,7 +14,7 @@ These are the things that make the site look like Rion's site instead of a gener
 
 1. **Display type is tracked to `-0.08em`.** Do not normalize this. On the `ERROR 404:` marquee and page titles it reads as a deliberate brutalist compression. Anything looser looks like a different site.
 2. **Never use CSS `columns` for the gallery.** It reorders images vertically down each column and destroys Rion's curated left-to-right sequence. Use a JS masonry that fills columns by running height while preserving source order, or a fixed 3-column distribution.
-3. **Every image needs its aspect ratio reserved before load.** `/portfolio` is 21,000px tall with 97 mixed-ratio images. Without reserved space the scroll jumps violently. Ratios are already computed in `manifest-enriched.json`.
+3. **Every image needs its aspect ratio reserved before load.** `/portfolio` is 21,000px tall with 99 mixed-ratio images. Without reserved space the scroll jumps violently. Ratios are already computed in `manifest-enriched.json`.
 4. **The aesthetic is brutalist / glitch-web, not minimal-elegant.** Near-white canvas, oversized compressed type, monospace accents, hard edges. No soft shadows, no rounded corners, no gentle gradients.
 5. **`ERROR 404:` is a brand motif, not a bug.** It appears on the homepage and about page.
 
@@ -70,7 +70,7 @@ Total motion budget is small — do not add more than this.
 |---|---|
 | `/` | Marquee + static overlap image + `DIRECTOR \| PRODUCER \| PHOTOGRAPHER` |
 | `/film` | Index of film work — featured reel, "Latest Work", series listing. Each item links to its own detail page. |
-| `/portfolio` | 97-image masonry |
+| `/portfolio` | 99-image masonry |
 | `/human` | 33-image gallery |
 | `/wtf` | About + contact. This is the About page — the name is intentional. |
 
@@ -103,12 +103,12 @@ True sitemap orphans (`/test`, `/new-page`, `/insanepitch`, `/muha`, `/muhameds`
 
 ## Assets
 
-Downloaded from the Squarespace CDN at 2500w max. In `assets/`, indexed in `manifest-enriched.json` (width, height, aspectRatio, orientation, animated, format, bytes).
+Downloaded from the Squarespace CDN at 2500w max. In `assets/`, indexed in `manifest-enriched.json`.
 
-Complete: **376 files, 579 MB**, all indexed with real dimensions.
+Complete: **379 files, 556 MB**, all indexed with real dimensions.
 
 ```
-assets/portfolio/  97     assets/247/           33
+assets/portfolio/ 100     assets/247/           33
 assets/human/      33     assets/itrd/          34
 assets/film/       26     assets/imsrry/        45
 assets/wtf/         2     assets/insane/        33
@@ -118,6 +118,24 @@ assets/home/        1     assets/eloise/        33
                           assets/better/         3
 ```
 
+### Files are keyed `<uuid8>_<filename>` — never by basename
+
+Every asset on disk, every key in `gallery-order.json`, and every `assetKey` in
+the manifest uses the first 8 chars of the CDN UUID as a prefix. This is load-bearing:
+`/portfolio` carries four *distinct* photographs named `Web.jpg`, `WEB.jpg`,
+`WEB.jpg`, `WEB.jpg`. Keyed by basename they overwrite each other, and because
+APFS is case-insensitive by default even `Web.jpg` and `WEB.jpg` collapse — which
+is exactly how three portfolio images went missing before. The prefix is 1:1 with
+the CDN path on all 13 pages, verified case-insensitively.
+
+`manifest-enriched.json` fields: `page`, `assetKey`, `originalFilename`, `uuid`,
+`width`, `height`, `aspectRatio`, `orientation`, `animated`, `format`, `bytes`,
+`sourceUrl`. Locate files by `assetKey`; `originalFilename` is for display only
+and is **not unique**.
+
+Regenerate with `python3 scripts/enrich-manifest.py` (needs `ffprobe`). It reads
+dimensions off the actual files and emits rows in `gallery-order.json` order.
+
 `/intro` and `/better` really do have only 2 images each — verified against the
 live site, not a failed download. Those two episode pages are just sparse.
 
@@ -125,7 +143,7 @@ live site, not a failed download. Those two episode pages are just sparse.
 
 | Gallery | Shape | Implication |
 |---|---|---|
-| `portfolio` | 84 portrait / 13 landscape | Portrait-first masonry |
+| `portfolio` | 87 portrait / 13 landscape | Portrait-first masonry |
 | `human` | 27 portrait / 4 landscape / 2 square | Portrait-first masonry |
 | all film pages | ~95% landscape | These are film frames, near-16:9. A portrait-tuned grid will look broken here. |
 
@@ -134,46 +152,26 @@ don't hardcode a portrait bias.
 
 ### ⚠️ Gallery order lives in `gallery-order.json`, not the manifest
 
-`manifest-enriched.json` is sorted **alphabetically** — the download script ran
-`sort -u` and discarded the sequence. Uploading in manifest order would scramble
-every gallery and break non-negotiable #2.
+`gallery-order.json` is the **single ordering authority**. Regenerate it with
+`scripts/extract-order.sh`, which re-fetches each page and records `assetKey`s in
+true DOM order. `enrich-manifest.py` then follows that order, so the two agree by
+construction — but if you ever regenerate one without the other, trust the order
+file. **The upload script must order `mediaItem` arrays from `gallery-order.json`
+and use the manifest only for dimensions.**
 
-Run `scripts/extract-order.sh` to produce `gallery-order.json`, which lists each
-page's filenames in true DOM order. **The upload script must order `mediaItem`
-arrays from `gallery-order.json` and use the manifest only for dimensions.**
+Portfolio's real first four (after the logo mark — see below):
+`ac37fbb5_Web.jpg`, `c6f11b7d_A7R03574-Edit.jpg`, `0fa5f59b_A7R00811-Edit.jpg`,
+`5188b2d6_2025.06.12_Stop+Motion.mp4.gif`.
 
-Portfolio's real first four: `Web.jpg`, `A7R03574-Edit.jpg`, `A7R00811-Edit.jpg`,
-`2025.06.12_Stop+Motion.mp4.gif`.
+### ⚠️ Index 0 of every page is the header logo, not a gallery image
 
-### Duplicate filenames across pages
+`78e68c0a_Website+GRAIN.jpg` sits at position 0 in **all 13** page arrays because
+the header mark precedes gallery content in the DOM. That is honest DOM order, so
+the order file keeps it — but the upload script must **drop index 0 when building
+the 12 non-`home` galleries**, or every gallery opens with the logo. On `home` it
+is the actual content: the single hero photo.
 
-Ten filenames appear on more than one page. `p2.jpg` shows up 5 times and is
-byte-identical each time, but **`Website+GRAIN.jpg` has two distinct versions**.
-Key assets on `page + filename`, never filename alone, or the upload will
-silently collapse them.
-
-### ⚠️ Case-collision data loss — 3 portfolio images are missing
-
-`/portfolio` has **100 gallery images. Only 97 are on disk.**
-
-The page carries four distinct assets whose names collide on a case-insensitive
-APFS volume — `Web.jpg` plus **three different** `WEB.jpg` files, each under its
-own CDN UUID:
-
-```
-Web.jpg   ac37fbb5…      ← survived
-WEB.jpg   e698acf4…      ← overwritten
-WEB.jpg   d6965eff…      ← overwritten
-WEB.jpg   fad575d7…      ← overwritten
-```
-
-`download-rionezra-assets.sh` names files by basename, so all four wrote to the
-same path. `extract-order.sh` dedupes by basename too, so `gallery-order.json`
-also collapses them and reports 98 rather than 100.
-
-**Both scripts must key on the CDN UUID, not the basename** — e.g. save as
-`<uuid8>_<filename>`. Fixing only the downloader leaves the ordering wrong.
-Until this is fixed, `/portfolio` is missing three photographs.
+So `/portfolio` is 100 assets = 1 logo + 99 gallery photographs.
 
 ### The GIF problem
 
@@ -196,14 +194,12 @@ header logo mark on every page, which is why it appears in all 13 directories.
 
 Do not skip it. `/` has no other imagery; skipping it leaves the homepage empty.
 
-Two distinct versions exist:
-
-| md5 | Pages | Role |
-|---|---|---|
-| `ee6950e1` | home, portfolio, film, and all 8 film pages | Homepage hero / header mark |
-| `ca39f92a` | human, wtf | Different photo, same filename |
-
-Key on `page + filename`, or the two will collapse into one.
+**Correction to an earlier note here:** this file claimed two *distinct versions*
+existed, based on the copies having two different md5s. That was wrong. All 13
+copies are one CDN asset — UUID `78e68c0a-9643-4341-bda3-ba164b138d49`, 2500×2000
+— and the md5 split was only content negotiation: `?format=2500w` returned WebP
+(312K) for eleven pages and JPEG (520K) for `human` and `wtf` on the same source
+image. Do not build logic around the two hashes; there is one photograph.
 
 ---
 

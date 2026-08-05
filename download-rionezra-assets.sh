@@ -21,7 +21,7 @@ PAGES=("" "film" "portfolio" "human" "wtf"
        "247" "itrd" "intro" "insane" "eloise" "anticipation" "better" "imsrry")
 
 mkdir -p "$OUT"
-echo "page,filename,source_url" > "$MANIFEST"
+echo "page,asset_key,original_filename,source_url" > "$MANIFEST"
 : > "$YT"
 
 total=0
@@ -70,7 +70,16 @@ for page in "${PAGES[@]}"; do
     [ -z "$path" ] && continue
 
     fname=$(basename "$path")
-    dest="$OUT/$label/$fname"
+
+    # Key on the CDN UUID, never the basename alone. /portfolio carries four
+    # DISTINCT photos named Web.jpg, WEB.jpg, WEB.jpg, WEB.jpg — each under its
+    # own UUID. Keyed by basename they overwrite each other, and because APFS is
+    # case-insensitive by default even Web.jpg and WEB.jpg collapse together, so
+    # three images vanish with no error. The 8-char UUID prefix is 1:1 with the
+    # CDN path on every page.
+    uuid=$(printf '%s' "$path" | sed -E 's|.*/v1/[0-9a-f]+/([0-9a-f]{8})[0-9a-f-]*/.*|\1|')
+    key="${uuid}_${fname}"
+    dest="$OUT/$label/$key"
 
     # GIFs must be pulled as-is; ?format= re-encodes and kills animation
     case "$fname" in
@@ -79,19 +88,19 @@ for page in "${PAGES[@]}"; do
     esac
 
     if [ -f "$dest" ]; then
-      echo "  = $fname (already have it)"
+      echo "  = $key (already have it)"
     else
       if curl -sfL --compressed -o "$dest" "$url"; then
         size=$(du -h "$dest" | cut -f1 | tr -d ' ')
-        echo "  + $fname ($size)"
+        echo "  + $key ($size)"
       else
-        echo "  !! FAILED $fname"
+        echo "  !! FAILED $key"
         rm -f "$dest"
         continue
       fi
     fi
 
-    printf '%s,"%s","%s"\n' "/$label" "$fname" "https://$path" >> "$MANIFEST"
+    printf '%s,"%s","%s","%s"\n' "/$label" "$key" "$fname" "https://$path" >> "$MANIFEST"
   done
 done
 
@@ -102,5 +111,8 @@ echo "Images:   $(find "$OUT" -type f ! -name '.*' | wc -l | tr -d ' ') files, $
 echo "Manifest: $MANIFEST"
 echo "YouTube:  $YT"
 echo ""
-echo "Note: 'Website GRAIN.jpg' is the grain overlay texture used site-wide,"
-echo "so it will appear under multiple pages. That's expected."
+echo "Note: 'Website+GRAIN.jpg' appears under every page because it is the header"
+echo "logo mark, and on / it is also the homepage overlap photo. It is a real"
+echo "photograph (a phone displaying RION EZRA), NOT a grain texture — do not"
+echo "filter it out downstream. All 13 copies are one CDN asset (78e68c0a); any"
+echo "md5 difference between them is just WebP-vs-JPEG content negotiation."

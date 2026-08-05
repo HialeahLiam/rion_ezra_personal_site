@@ -120,7 +120,7 @@ If this feels like more machinery than you want: skip the worktrees, stay in `~/
 > 4. `<LiteYouTube>` — click-to-load facade. Do not ship a real YouTube iframe on page load.
 > 5. `<RevealOnScroll>` — IntersectionObserver wrapper, `opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1)`, fires once, respects `prefers-reduced-motion`.
 >
-> Content is portrait-heavy (111 portrait vs 46 landscape), so tune the grid for tall images.
+> The stills galleries are portrait-heavy (`portfolio` + `human` together: 114 portrait, 17 landscape, 2 square), so tune the grid for tall images — but the film pages are ~95% landscape, so the grid must adapt rather than hardcode a portrait bias.
 >
 > Build a `/dev/components` route that renders each one with sample props so I can look at them in isolation. Use real files from `assets/portfolio/` and the ratios in `manifest-enriched.json` for the grid sample — I want to see it against actual content, not placeholders.
 >
@@ -133,11 +133,14 @@ If this feels like more machinery than you want: skip the worktrees, stay in `~/
 > Build the asset pipeline. **Only touch `scripts/`** — other sessions are working in `sanity/` and `src/components/`.
 >
 > 1. Run the existing `scripts/convert-gifs.sh` on `assets/` and report the size reduction. There are 20 animated GIFs, about 100MB, and they're the biggest performance liability on the site.
-> 2. Run `scripts/extract-order.sh` to generate `gallery-order.json`. This is the curated gallery sequence — `manifest-enriched.json` is alphabetical and would scramble every gallery.
+> 2. Run `scripts/extract-order.sh` to generate `gallery-order.json`. This is the curated gallery sequence and the single ordering authority. Regenerate `manifest-enriched.json` afterwards with `python3 scripts/enrich-manifest.py`, which follows it.
 > 3. Write `scripts/upload-to-sanity.ts` — **orders each gallery's `mediaItem` array from `gallery-order.json`**, and uses `manifest-enriched.json` only for dimensions and aspect ratios. For the 20 converted GIFs, upload the mp4/webm from `assets-video/` plus the poster frame instead of the GIF. Group into `gallery` documents by the manifest's `page` field: portfolio, human, film, wtf, home. Make it idempotent — safe to re-run without creating duplicates. Read credentials from env vars, never hardcode.
 > 3. Write `scripts/audit-assets.ts` — flags the 12 files under 1500px wide and anything over 5MB after conversion, as a checklist for Rion.
 >
-> Skip `Website+GRAIN.jpg` — it's a site-wide grain texture, not a portfolio photo.
+> Do **not** skip `Website+GRAIN.jpg` — it's the homepage hero photo and the header
+> logo mark, not a grain texture. It must upload. It does, however, sit at index 0
+> of every page's `gallery-order.json` array because the header precedes the
+> gallery in the DOM, so drop index 0 when building the 12 non-`home` galleries.
 >
 > Do not run the upload yet; I'll supply the token. Commit as "Phase 1C: asset pipeline".
 
@@ -169,7 +172,7 @@ Then one session:
 > Wire the five real pages using the existing components and GROQ queries. Do not rewrite the components — if one needs a change, change it in place and tell me why.
 >
 > - `/` — Marquee with `ERROR 404:` plus the static overlap image (negative margin + z-index across the section boundary, **not** parallax) and `DIRECTOR | PRODUCER | PHOTOGRAPHER` right-aligned above the fold
-> - `/portfolio` — MasonryGrid from the portfolio gallery, 97 items
+> - `/portfolio` — MasonryGrid from the portfolio gallery, 99 items
 > - `/human` — same grid, 33 items
 > - `/film` — featured reel, "Latest Work", then the Into The Rabbit Den series in episode order, using LiteYouTube and the converted videos
 > - `/wtf` — About: bio, mailto rion@rionezra.com, Instagram @rionofphoenix, and the ERROR 404 marquee. No contact form.
@@ -180,7 +183,7 @@ Then one session:
 
 ### Phase 3 — Ship
 
-> Audit before launch: run Lighthouse on `/portfolio` and `/film` and report scores. `/portfolio` is a 97-image page — verify images are lazy-loaded below the fold, that no layout shift occurs on scroll (CLS should be ~0), and that no full YouTube iframe loads before click. Fix what you find, then set up `next.config` redirects mapping every old Squarespace path to its new route.
+> Audit before launch: run Lighthouse on `/portfolio` and `/film` and report scores. `/portfolio` is a 99-image page — verify images are lazy-loaded below the fold, that no layout shift occurs on scroll (CLS should be ~0), and that no full YouTube iframe loads before click. Fix what you find, then set up `next.config` redirects mapping every old Squarespace path to its new route.
 
 ---
 

@@ -1,0 +1,9 @@
+/film,youtube,https://youtu.be/kiHwIIGQpr4
+/247,youtube,https://youtu.be/kiHwIIGQpr4
+/itrd,vimeo,https://vimeo.com/983418812
+/intro,youtube,https://youtu.be/9j2iHrU_qMg
+/insane,youtube,https://youtu.be/MRcsR7bwdSI
+/eloise,youtube,https://youtu.be/x0zII7KLjhI
+/anticipation,youtube,https://youtu.be/IQDgpyq6vVE
+/better,youtube,https://youtu.be/kDaqe5zTAUY
+/imsrry,youtube,https://youtu.be/dhyVJTDR_PE

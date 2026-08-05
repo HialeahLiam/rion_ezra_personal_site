@@ -6,8 +6,15 @@
 # therefore alphabetical, NOT the order Rion arranged. Uploading in that order
 # would silently scramble every gallery.
 #
-# This script re-fetches each page and records filenames in DOM order.
-# Output: gallery-order.json  -> { "portfolio": ["Web.jpg", "A7R03574-Edit.jpg", ...] }
+# This script re-fetches each page and records asset keys in DOM order.
+#
+# Keys are <uuid8>_<filename>, matching what download-rionezra-assets.sh writes
+# to disk. Keying on the bare basename collapses the four distinct /portfolio
+# photos named Web.jpg / WEB.jpg down to one entry and loses three slots from
+# the sequence — see the comment in the downloader.
+#
+# Output: gallery-order.json
+#   -> { "portfolio": ["ac37fbb5_Web.jpg", "1f0a33c2_A7R03574-Edit.jpg", ...] }
 #
 # Usage: ./scripts/extract-order.sh
 
@@ -35,11 +42,13 @@ for page in "${PAGES[@]}"; do
 
   # grep -oE preserves document order; awk keeps first occurrence only.
   # Deliberately NO sort here — that is the whole point of this script.
+  # Dedupe on the full URL, then reduce to <uuid8>_<filename>, so two different
+  # photos sharing a basename stay two entries.
   names=$(echo "$html" \
     | grep -oE "images\.squarespace-cdn\.com/content/v1/${SITE_ID}/[0-9a-f-]+/[^\"'?\\\\ ]+" \
-    | sed 's|.*/||' \
     | grep -viE 'favicon|\.ico$' \
-    | awk '!seen[$0]++')
+    | awk '!seen[$0]++' \
+    | sed -E 's|.*/v1/[0-9a-f]+/([0-9a-f]{8})[0-9a-f-]*/(.*)|\1_\2|')
 
   count=$(echo "$names" | grep -c . || true)
   echo "/$label: $count images" >&2
