@@ -3,17 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import LiteYouTube from "@/components/LiteYouTube";
 import Marquee from "@/components/Marquee";
-import MasonryGrid from "@/components/MasonryGrid";
 import MediaItem from "@/components/MediaItem";
 import RevealOnScroll from "@/components/RevealOnScroll";
-import Section from "@/components/Section";
 import {
   FEATURED_SLUG,
   FILM_BAND_EXCLUDED_KEYS,
   FILM_THUMBNAIL_KEYS,
   LATEST_WORK_ORDER,
 } from "@/lib/film-index";
-import { FILM_SIZES, imageUrl, blurUrl, toMasonryItems, toMediaProps } from "@/lib/media";
+import { imageUrl, blurUrl, toMediaProps } from "@/lib/media";
 import { getFilmIndex, getGalleryBySlug } from "@/lib/sanity";
 import type { FilmProject, MediaItem as SanityMediaItem, Series } from "@/lib/sanity";
 
@@ -24,13 +22,38 @@ export const metadata: Metadata = {
   alternates: { canonical: "/film" },
 };
 
+/**
+ * `/film` is the one dark page: black canvas, off-white type. Measured off the
+ * live site at 1504px (divide by 15.04 for the vw values):
+ *
+ *   band     6 columns of 244×137 cells, 6px gutters, flush under the header
+ *   FEATURED 61.7px display type, centered, off-white
+ *   embed    803px wide, centered
+ *   marquee  two rows of "EZ Dir. by" at 142px
+ *   index    2 columns, 60px margins, 38px gap, Courier 14px captions
+ */
+const OFF_WHITE = "#F5F5F3";
+
 /** One row of LATEST WORK. A series hub and a film are the same thing here. */
 type Entry = {
   slug: string;
   title: string;
-  /** Episodes are labelled with their series; standalone films are not. */
-  kicker: string | null;
 };
+
+/** A film frame cropped to the original page's uniform 16:9 cell. */
+function FilmCell({
+  item,
+  sizes,
+  priority,
+}: {
+  item: SanityMediaItem;
+  sizes: string;
+  priority?: boolean;
+}) {
+  const props = toMediaProps(item, { sizes, priority });
+  if (!props) return null;
+  return <MediaItem {...props} aspectRatio={16 / 9} />;
+}
 
 export default async function FilmPage() {
   const [index, gallery] = await Promise.all([
@@ -58,108 +81,123 @@ export default async function FilmPage() {
 
   const entries: Entry[] = LATEST_WORK_ORDER.flatMap((slug) => {
     const series = seriesBySlug.get(slug);
-    if (series) return [{ slug, title: series.title, kicker: "Series" }];
+    if (series) return [{ slug, title: series.title }];
 
     const film = films.get(slug);
     if (!film) return [];
 
-    return [{ slug, title: film.title, kicker: film.series?.title ?? null }];
+    return [{ slug, title: film.title }];
   });
 
   // The band above FEATURED is everything the LATEST WORK list does not use.
-  const bandItems = toMasonryItems(
-    (gallery?.media ?? []).filter(
-      (item) => !item.assetKey || !FILM_BAND_EXCLUDED_KEYS.has(item.assetKey),
-    ),
-    { sizes: FILM_SIZES, priorityCount: 2 },
+  const bandMedia = (gallery?.media ?? []).filter(
+    (item) => !item.assetKey || !FILM_BAND_EXCLUDED_KEYS.has(item.assetKey),
   );
 
   const featuredPoster = imageUrl(featured.poster, 1600);
 
   return (
-    <>
+    <div className="bg-black" style={{ color: OFF_WHITE }}>
       <h1 className="sr-only">Film</h1>
 
-      {bandItems.length ? (
-        <Section band="bg" padded={false}>
-          <MasonryGrid items={bandItems} columns={3} mobileColumns={2} />
-        </Section>
+      {/* The motion band: 18 looping frames, 6 across, flush to every edge. */}
+      {bandMedia.length ? (
+        <div className="grid grid-cols-2 gap-[0.4vw] p-[0.4vw] md:grid-cols-6">
+          {bandMedia.map((item, i) => (
+            <FilmCell
+              key={item._id}
+              item={item}
+              sizes="(max-width: 768px) 50vw, 17vw"
+              priority={i < 6}
+            />
+          ))}
+        </div>
       ) : null}
 
-      <Section band="surface" className="py-12 md:py-16">
-        <h2 className="font-accent text-[18.2px] tracking-ui text-ink uppercase md:text-[25px]">
-          Featured
-        </h2>
+      <h2
+        className="type-display mt-[4.65vw] text-center"
+        style={{ fontSize: "4.1vw", lineHeight: 1, color: OFF_WHITE }}
+      >
+        Featured
+      </h2>
 
-        <div className="mt-6">
-          <LiteYouTube
-            videoId={featured.videoId}
-            title={featured.title}
-            platform={featured.platform}
-            poster={featuredPoster ?? undefined}
-            blurDataURL={blurUrl(featured.poster)}
-            sizes="100vw"
-          />
-        </div>
-      </Section>
-
-      <Section band="bg" padded={false} className="py-6">
-        <Marquee
-          text="Dir. by EZ"
-          duration={24}
-          gap="0.6em"
-          className="type-display text-[38px] md:text-[62px]"
+      <div className="mx-auto mt-[0.5vw] w-[92vw] md:w-[53.4vw]">
+        <LiteYouTube
+          videoId={featured.videoId}
+          title={featured.title}
+          platform={featured.platform}
+          poster={featuredPoster ?? undefined}
+          blurDataURL={blurUrl(featured.poster)}
+          sizes="(max-width: 768px) 92vw, 53.4vw"
         />
-      </Section>
+      </div>
 
-      <Section band="surface" className="py-12 md:py-16">
-        <h2 className="font-accent text-[18.2px] tracking-ui text-ink uppercase md:text-[25px]">
-          Latest Work
-        </h2>
+      {/* Two rows of giant credit marquee, running opposite directions. */}
+      <div className="mt-[2vw] overflow-hidden">
+        <Marquee
+          text="EZ Dir. by"
+          duration={32}
+          gap="0.5em"
+          className="type-display"
+          style={{ fontSize: "9.46vw", lineHeight: 1.15, color: OFF_WHITE }}
+        />
+        <Marquee
+          text="EZ Dir. by"
+          duration={32}
+          direction="right"
+          gap="0.5em"
+          className="type-display"
+          style={{ fontSize: "9.46vw", lineHeight: 1.15, color: OFF_WHITE }}
+        />
+      </div>
 
-        <ul className="mt-8 grid grid-cols-1 gap-x-3 gap-y-10 md:grid-cols-2">
-          {entries.map((entry, i) => {
-            const thumbKey = FILM_THUMBNAIL_KEYS[entry.slug];
-            const source = thumbKey ? byKey.get(thumbKey) : undefined;
-            const thumb = source
-              ? toMediaProps(source, { sizes: FILM_SIZES })
-              : null;
+      <h2
+        className="type-display mt-[1vw] text-center"
+        style={{ fontSize: "4.16vw", lineHeight: 1, color: OFF_WHITE }}
+      >
+        Latest Work
+      </h2>
 
-            return (
-              <li key={entry.slug}>
-                <RevealOnScroll delay={(i % 2) * 120}>
-                  <Link
-                    href={`/${entry.slug}`}
-                    className="group block"
-                    aria-label={entry.title}
+      <ul className="mt-[4.1vw] grid grid-cols-1 gap-x-[2.53vw] gap-y-[3.5vw] px-[4vw] pb-[6vw] md:grid-cols-2">
+        {entries.map((entry, i) => {
+          const thumbKey = FILM_THUMBNAIL_KEYS[entry.slug];
+          const source = thumbKey ? byKey.get(thumbKey) : undefined;
+          const thumb = source
+            ? toMediaProps(source, { sizes: "(max-width: 768px) 100vw, 44.7vw" })
+            : null;
+
+          return (
+            <li key={entry.slug}>
+              <RevealOnScroll delay={(i % 2) * 120}>
+                <Link
+                  href={`/${entry.slug}`}
+                  className="group block"
+                  aria-label={entry.title}
+                >
+                  {thumb ? (
+                    <div className="relative overflow-hidden">
+                      <MediaItem {...thumb} aspectRatio={16 / 9} />
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-overlay opacity-0 transition-opacity duration-[140ms] ease-in-out group-hover:opacity-100"
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-full bg-white/5" style={{ aspectRatio: 16 / 9 }} />
+                  )}
+
+                  <p
+                    className="mt-[14px] font-accent text-[14px]"
+                    style={{ color: OFF_WHITE }}
                   >
-                    {thumb ? (
-                      <div className="relative overflow-hidden">
-                        <MediaItem {...thumb} />
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-0 bg-overlay opacity-0 transition-opacity duration-[140ms] ease-in-out group-hover:opacity-100"
-                        />
-                      </div>
-                    ) : (
-                      <div className="w-full bg-ink/5" style={{ aspectRatio: 16 / 9 }} />
-                    )}
-
-                    <p className="type-display mt-3 text-[22px] md:text-[28px]">
-                      {entry.title}
-                    </p>
-                    {entry.kicker ? (
-                      <p className="mt-1 font-accent text-[10px] tracking-ui text-ink uppercase md:text-[12px]">
-                        {entry.kicker}
-                      </p>
-                    ) : null}
-                  </Link>
-                </RevealOnScroll>
-              </li>
-            );
-          })}
-        </ul>
-      </Section>
-    </>
+                    {entry.title}
+                  </p>
+                </Link>
+              </RevealOnScroll>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
