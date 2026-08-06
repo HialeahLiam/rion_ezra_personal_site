@@ -41,10 +41,31 @@ const client = createClient({
 /* The content                                                                */
 /* -------------------------------------------------------------------------- */
 
-/** Document ids are derived from slugs so re-running targets the same docs. */
-const galleryId = (slug: string) => `gallery.${slug}`;
-const filmId = (slug: string) => `film.${slug}`;
-const seriesId = (slug: string) => `series.${slug}`;
+/**
+ * Document ids are derived from slugs so re-running targets the same docs.
+ *
+ * ⚠️ Hyphens, never dots. Sanity reads a `.` in a document id as a path
+ * separator for access control — that is the mechanism behind the `drafts.`
+ * prefix — and a public dataset's read grant does not extend to a namespaced
+ * path. A document called `film.247` is created happily, is returned to any
+ * request carrying a token, and is invisible to every anonymous read, which
+ * includes the ones `next build` makes. The symptom is not an error: it is
+ * `generateStaticParams` quietly returning an empty array and eight film pages
+ * silently not existing.
+ *
+ * `galleryId` must additionally stay byte-identical to the one in
+ * `scripts/lib/manifest.ts`, which is what `scripts/upload-to-sanity.ts` keyed
+ * all 13 galleries on. A mismatch does not error either — `createIfNotExists`
+ * just creates a second, empty gallery beside the real one, and
+ * `*[_type == "gallery" && slug.current == $slug][0]` then picks whichever the
+ * index happens to return first.
+ */
+const docId = (prefix: string, slug: string) =>
+  `${prefix}-${slug.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+const galleryId = (slug: string) => docId("gallery", slug);
+const filmId = (slug: string) => docId("film", slug);
+const seriesId = (slug: string) => docId("series", slug);
 
 /** Every page that has a grid of pictures, keyed by the manifest's `page`. */
 const GALLERIES: { slug: string; title: string }[] = [
@@ -230,10 +251,30 @@ async function seed() {
       "Rion Ezra is a director, producer and photographer based in Los Angeles. Film and stills.",
   });
 
+  // The bio is Rion's own copy, lifted verbatim from the live /wtf page. The
+  // second sentence there ("Feel free to contact me through …") is not seeded:
+  // /wtf renders that line from the structured `email` and `instagramHandle`
+  // fields below, so the address lives in one place and stays editable.
   await client.createIfNotExists({
     _id: "about",
     _type: "about",
-    title: "WTF?",
+    title: "RION EZRA",
+    bio: [
+      {
+        _type: "block",
+        _key: "bio0",
+        style: "normal",
+        markDefs: [],
+        children: [
+          {
+            _type: "span",
+            _key: "bio0s0",
+            marks: [],
+            text: "Rion Ezra is a freelance Director, Producer, and Photographer living in Los Angeles, CA.",
+          },
+        ],
+      },
+    ],
     email: "rion@rionezra.com",
     instagramHandle: "rionofphoenix",
   });

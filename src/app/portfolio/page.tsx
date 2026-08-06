@@ -1,12 +1,35 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import MasonryGrid from "@/components/MasonryGrid";
 import Section from "@/components/Section";
+import { STILLS_SIZES, toMasonryItems } from "@/lib/media";
+import { getGalleryBySlug } from "@/lib/sanity";
 
-export const metadata: Metadata = { title: "Portfolio" };
+export const metadata: Metadata = {
+  title: "Portfolio",
+  description:
+    "Stills by Rion Ezra — portrait, editorial and commercial photography from Los Angeles.",
+  alternates: { canonical: "/portfolio" },
+};
 
-export default function PortfolioPage() {
+export default async function PortfolioPage() {
+  const gallery = await getGalleryBySlug("portfolio");
+  if (!gallery) notFound();
+
+  // 99 photographs, 87 of them portrait, on a page that runs to about 21,000px.
+  // Only the first row is eager; everything else stays lazy, and every cell
+  // reserves its height from the ratio before it loads.
+  const items = toMasonryItems(gallery.media, {
+    sizes: STILLS_SIZES,
+    priorityCount: 3,
+  });
+
   return (
-    <Section band="bg" className="py-16">
-      <h1 className="type-display text-display-lg">Portfolio</h1>
+    <Section band="bg" padded={false} className="pb-24">
+      {/* The live page carries no visible title — the grid is the page. The
+          heading is here for screen readers and the document outline only. */}
+      <h1 className="sr-only">Portfolio</h1>
+      <MasonryGrid items={items} />
     </Section>
   );
 }

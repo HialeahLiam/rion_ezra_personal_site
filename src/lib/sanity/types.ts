@@ -1,3 +1,5 @@
+import type { PortableTextBlock } from "@portabletext/react";
+
 /**
  * Hand-written result types for the projections in `queries.ts`.
  *
@@ -33,6 +35,13 @@ export interface MediaItem {
   alt: string;
   /** width / height. Always present — the grid reserves space from it. */
   aspectRatio: number;
+  /**
+   * `<uuid8>_<filename>` — the key the import used, 1:1 with the old CDN path.
+   * Never the bare basename: /portfolio holds four distinct photographs called
+   * Web.jpg / WEB.jpg. `/film` picks its eight thumbnails out of the gallery by
+   * this key; nothing else should need it.
+   */
+  assetKey: string | null;
   image: SanityImage | null;
   video: { mp4: SanityFile | null; webm: SanityFile | null } | null;
   poster: SanityImage | null;
@@ -58,6 +67,8 @@ export interface FilmProject {
   poster: SanityImage | null;
   /** The project's own stills gallery, if one is linked. */
   stills: { slug: string; title: string } | null;
+  /** The series this is an episode of. Null on a standalone film. */
+  series: { slug: string; title: string } | null;
 }
 
 export interface Series {
@@ -81,7 +92,7 @@ export interface FilmIndex {
 export interface About {
   title: string | null;
   /** Portable Text. Render with `@portabletext/react`. */
-  bio: unknown[] | null;
+  bio: PortableTextBlock[] | null;
   email: string | null;
   instagramHandle: string | null;
   portrait: SanityImage | null;

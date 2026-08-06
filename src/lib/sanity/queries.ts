@@ -29,6 +29,7 @@ const MEDIA_ITEM = /* groq */ `{
   kind,
   alt,
   aspectRatio,
+  "assetKey": source.filename,
   image ${IMAGE},
   video{
     "mp4": mp4.asset->{url, mimeType},
@@ -46,7 +47,10 @@ const FILM_PROJECT = /* groq */ `{
   synopsis,
   episodeNumber,
   poster ${IMAGE},
-  stills->{"slug": slug.current, title}
+  stills->{"slug": slug.current, title},
+  // Two fields only. A series projects its episodes with this same fragment,
+  // so anything deeper here would recurse.
+  series->{"slug": slug.current, title}
 }`;
 
 /* -------------------------------------------------------------------------- */
