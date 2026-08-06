@@ -106,21 +106,25 @@ export default async function ProjectPage({
 
   const poster = posterFor(film.poster, stills);
 
+  const collageProps = collageItems.map((item, i) =>
+    toMediaProps(item, {
+      sizes: `${Math.round(style.collage[i][2] / 15.04)}vw`,
+      priority: true,
+    }),
+  );
+
   return (
     <div className="bg-black" style={{ color: OFF_WHITE }}>
-      {/* Title + synopsis in the left column, collage stills to the right.
-          The zone's height runs to the embed's measured top. */}
-      <div className="relative" style={{ height: vwY(style.embedTop) }}>
-        {collageItems.map((item, i) => {
-          const props = toMediaProps(item, {
-            sizes: `${Math.round(style.collage[i][2] / 15.04)}vw`,
-            priority: true,
-          });
+      {/* Desktop hero, measured at 1504px: title + synopsis in the left
+          column, the two collage stills absolute on the right. The zone's
+          height runs to the embed's measured top. */}
+      <div className="relative hidden md:block" style={{ height: vwY(style.embedTop) }}>
+        {collageProps.map((props, i) => {
           if (!props) return null;
           const [x, y, w] = style.collage[i];
           return (
             <div
-              key={item._id}
+              key={style.collage[i].join()}
               className="absolute"
               style={{ left: vw(x), top: vwY(y), width: vw(w), zIndex: i === 1 ? 10 : 0 }}
             >
@@ -156,29 +160,63 @@ export default async function ProjectPage({
         ) : null}
       </div>
 
-      <div className="mx-auto w-[92vw] md:w-[68.82vw]">
+      {/* Mobile hero, measured at 375px: everything stacks — title top left,
+          synopsis, then the two stills stepping right. */}
+      <div className="pt-[3vw] md:hidden">
+        <p
+          className="type-display pl-[7.5vw]"
+          style={{
+            fontSize: `${(style.titlePx * 0.66 / 3.75).toFixed(2)}vw`,
+            lineHeight: 1.3,
+            color: style.titleColor,
+          }}
+        >
+          {film.title}
+        </p>
+        {film.synopsis ? (
+          <p
+            className="type-display mx-auto mt-[4vw] w-[88vw] text-center"
+            style={{ fontSize: "4.27vw", lineHeight: 1.3, color: OFF_WHITE }}
+          >
+            {film.synopsis}
+          </p>
+        ) : null}
+        {collageProps[0] ? (
+          <div className="mt-[8vw] ml-[6.13vw] w-[53.9vw]">
+            <MediaItem {...collageProps[0]} />
+          </div>
+        ) : null}
+        {collageProps[1] ? (
+          <div className="mt-[11.5vw] ml-[28.8vw] w-[65.3vw]">
+            <MediaItem {...collageProps[1]} />
+          </div>
+        ) : null}
+        <div className="pt-[17vw]" />
+      </div>
+
+      <div className="mx-auto w-[88vw] md:w-[68.82vw]">
         <LiteYouTube
           videoId={film.videoId}
           title={film.title}
           platform={film.platform}
           poster={poster.src}
           blurDataURL={poster.blur}
-          sizes="(max-width: 768px) 92vw, 68.8vw"
+          sizes="(max-width: 768px) 88vw, 68.8vw"
         />
       </div>
 
       {gridItems.length ? (
-        <div className="mt-[10.97vw] grid grid-cols-2 gap-[0.53vw] px-[4vw] pb-[4vw] md:grid-cols-6">
+        <div className="mt-[33.3vw] grid grid-cols-2 gap-[0.8vw] px-[4vw] pb-[4vw] md:mt-[10.97vw] md:grid-cols-6 md:gap-[0.53vw]">
           {gridItems.map((item) => {
             const props = toMediaProps(item, {
-              sizes: "(max-width: 768px) 50vw, 15vw",
+              sizes: "(max-width: 768px) 45vw, 15vw",
             });
             if (!props) return null;
             return <MediaItem key={item._id} {...props} aspectRatio={16 / 9} />;
           })}
         </div>
       ) : (
-        <div className="pb-[4vw]" />
+        <div className="pb-[8vw]" />
       )}
     </div>
   );

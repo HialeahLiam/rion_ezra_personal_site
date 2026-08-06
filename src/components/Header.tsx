@@ -21,7 +21,7 @@ export default function Header({ logoUrl = null }: HeaderProps) {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 h-header border-b border-black bg-bg">
-      <div className="flex h-header items-center justify-between px-5 md:px-[60px]">
+      <div className="flex h-header items-center justify-between px-[23px] md:px-[60px]">
         {/* Logo + nav cluster together on the left, as on the original site —
             the nav is not a right-aligned counterweight to the mark.
             Measured at 1504px: logo 45×36 at x60, nav from x125, 22px gaps. */}
@@ -29,7 +29,7 @@ export default function Header({ logoUrl = null }: HeaderProps) {
           <Link
             href="/"
             aria-label="Rion Ezra — home"
-            className="block h-[36px] w-[45px] shrink-0 transition-opacity duration-[140ms] ease-in-out hover:opacity-60"
+            className="block h-[23px] w-[29px] shrink-0 transition-opacity duration-[140ms] ease-in-out hover:opacity-60 md:h-[36px] md:w-[45px]"
           >
             {logoUrl ? (
               <Image
@@ -69,15 +69,21 @@ export default function Header({ logoUrl = null }: HeaderProps) {
           </nav>
         </div>
 
-        {/* Mobile toggle — under 768px */}
+        {/* Mobile toggle — under 768px. A burger, as on the live site. */}
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
-          className="font-accent text-[14px] tracking-ui text-black uppercase md:hidden"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          className="flex h-[44px] w-[44px] flex-col items-center justify-center gap-[9px] md:hidden"
         >
-          {menuOpen ? "CLOSE" : "MENU"}
+          <span
+            className={`block h-[2px] w-[36px] bg-ink transition-transform duration-[140ms] ease-in-out ${menuOpen ? "translate-y-[5.5px] rotate-45" : ""}`}
+          />
+          <span
+            className={`block h-[2px] w-[36px] bg-ink transition-transform duration-[140ms] ease-in-out ${menuOpen ? "-translate-y-[5.5px] -rotate-45" : ""}`}
+          />
         </button>
       </div>
 
@@ -88,7 +94,8 @@ export default function Header({ logoUrl = null }: HeaderProps) {
         hidden={!menuOpen}
         className="fixed inset-x-0 top-header bottom-0 bg-bg px-5 md:hidden"
       >
-        <ul className="flex flex-col gap-6 pt-6">
+        {/* Centered stack, 31.9px items — measured off the live menu. */}
+        <ul className="flex flex-col items-center gap-[22px] pt-[77vw] text-center">
           {NAV_ITEMS.map((item) => (
             <li key={item.href}>
               <Link
@@ -96,7 +103,7 @@ export default function Header({ logoUrl = null }: HeaderProps) {
                 aria-current={isActive(item.href) ? "page" : undefined}
                 onClick={() => setMenuOpen(false)}
                 className={[
-                  "inline-block font-ui text-[18px] leading-none tracking-ui uppercase",
+                  "inline-block font-ui text-[31.9px] leading-none tracking-ui uppercase",
                   "border-b pb-[4px]",
                   isActive(item.href)
                     ? "border-black text-black"

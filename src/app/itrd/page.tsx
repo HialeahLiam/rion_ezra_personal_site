@@ -60,7 +60,10 @@ const PLACED_KEYS = new Set([
   ...CAST.slice(1).map((c) => c.key),
 ]);
 
-const COURIER = { fontFamily: "var(--font-courier)", color: OFF_WHITE };
+const COURIER = { fontFamily: "var(--font-courier)", color: OFF_WHITE, lineHeight: 1.34 };
+
+/** Courier body size: 20.9px at 375, 25px at 1504. */
+const COURIER_CLS = "text-[5.57vw] md:text-[1.662vw]";
 
 export default async function ItrdPage() {
   const [series, gallery] = await Promise.all([
@@ -101,27 +104,27 @@ export default async function ItrdPage() {
       {/* Hero: title art and the Vimeo embed on a dark-red glow. The live
           page runs a background video here; the static glow stands in. */}
       <div
-        className="relative"
+        className="relative pb-[10vw] md:h-[61.968vw] md:pb-0"
         style={{
-          height: vwY(1025),
           background:
             "radial-gradient(ellipse 60% 55% at 50% 38%, #58080a 0%, #2e0405 45%, #000 82%)",
         }}
       >
         {titleArt ? (
-          <div className="absolute left-[26.6vw] top-[3.32vw] w-[46.81vw]">
-            {still(titleArt, "47vw", true)}
+          <div className="mx-auto w-[88vw] pt-[5.6vw] md:absolute md:left-[26.6vw] md:top-[3.32vw] md:mx-0 md:w-[46.81vw] md:pt-0">
+            {still(titleArt, "(max-width: 768px) 88vw, 47vw", true)}
           </div>
         ) : null}
 
+        {/* The logline doesn't fit the mobile hero on the live site. */}
         <p
-          className="absolute left-[21.28vw] top-[17.35vw] w-[57.45vw] text-center uppercase"
-          style={{ ...COURIER, fontSize: vw(25), lineHeight: vw(33.5) }}
+          className={`hidden text-center uppercase md:absolute md:left-[21.28vw] md:top-[17.35vw] md:block md:w-[57.45vw] ${COURIER_CLS}`}
+          style={COURIER}
         >
           “{logline}”
         </p>
 
-        <div className="absolute left-[19.48vw] top-[25vw] w-[61.1vw]">
+        <div className="mx-auto mt-[13.9vw] w-[88vw] md:absolute md:left-[19.48vw] md:top-[25vw] md:mx-0 md:mt-0 md:w-[61.1vw]">
           <LiteYouTube
             videoId={series.videoId}
             title="Into The Rabbit Den"
@@ -135,7 +138,7 @@ export default async function ItrdPage() {
 
       {/* 24 cinemascope frames, 4 across. */}
       {gridItems.length ? (
-        <div className="mt-[10.17vw] grid grid-cols-2 gap-[0.73vw] px-[4vw] md:grid-cols-4">
+        <div className="mt-[35.5vw] grid grid-cols-2 gap-[2px] px-[6.13vw] md:mt-[10.17vw] md:grid-cols-4 md:gap-[0.73vw] md:px-[4vw]">
           {gridItems.map((item) => {
             const props = toMediaProps(item, { sizes: "(max-width: 768px) 50vw, 22.5vw" });
             if (!props) return null;
@@ -144,17 +147,17 @@ export default async function ItrdPage() {
         </div>
       ) : null}
 
-      {/* Poster beside the screenplay excerpt. */}
-      <div className="relative mt-[16.76vw]" style={{ height: "50.5vw" }}>
+      {/* Poster beside the screenplay excerpt; stacked on mobile. */}
+      <div className="relative mt-[16.76vw] md:h-[50.5vw]">
         {posterItem ? (
-          <div className="absolute left-[11.7vw] top-0 w-[34.04vw]">
-            {still(posterItem, "34vw")}
+          <div className="mx-auto w-[88vw] md:absolute md:left-[11.7vw] md:top-0 md:mx-0 md:w-[34.04vw]">
+            {still(posterItem, "(max-width: 768px) 88vw, 34vw")}
           </div>
         ) : null}
 
         <div
-          className="absolute left-[61.97vw] top-[8.18vw] w-[22.47vw] text-center"
-          style={{ ...COURIER, fontSize: vw(25), lineHeight: vw(33.5) }}
+          className={`mx-auto mt-[8vw] w-[88vw] text-center md:absolute md:left-[61.97vw] md:top-[8.18vw] md:mx-0 md:mt-0 md:w-[22.47vw] ${COURIER_CLS}`}
+          style={COURIER}
         >
           <p>REESE</p>
           <p className="mt-[1.06vw]">
@@ -173,20 +176,20 @@ export default async function ItrdPage() {
 
       {/* Cast. */}
       <p
-        className="mt-[15.36vw] text-center"
-        style={{ ...COURIER, fontSize: vw(25), lineHeight: vw(33.5) }}
+        className={`mt-[15.36vw] text-center ${COURIER_CLS}`}
+        style={COURIER}
       >
         CAST
       </p>
-      <div className="mx-auto mt-[5.98vw] grid w-[92vw] grid-cols-1 gap-x-[16.22vw] gap-y-[8.98vw] md:w-auto md:grid-cols-2 md:px-[7.85vw]">
+      <div className="mx-auto mt-[5.98vw] grid w-[88vw] grid-cols-1 gap-x-[16.22vw] gap-y-[8.98vw] md:w-auto md:grid-cols-2 md:px-[7.85vw]">
         {CAST.map(({ key, name }) => {
           const item = byKey.get(key);
           return (
             <figure key={key} className="m-0">
               {item ? still(item, "(max-width: 768px) 92vw, 34vw") : null}
               <figcaption
-                className="mt-[4.12vw] text-center md:mt-[4.12vw]"
-                style={{ ...COURIER, fontSize: vw(25), lineHeight: vw(33.5) }}
+                className={`mt-[3vw] text-center md:mt-[4.12vw] ${COURIER_CLS}`}
+                style={COURIER}
               >
                 {name}
               </figcaption>
@@ -197,8 +200,8 @@ export default async function ItrdPage() {
 
       {/* Credits. */}
       <div
-        className="mt-[18.95vw] text-center"
-        style={{ ...COURIER, fontSize: vw(25), lineHeight: vw(33.5) }}
+        className={`mt-[18.95vw] text-center ${COURIER_CLS}`}
+        style={COURIER}
       >
         <p>DIRECTED BY</p>
         <p className="mt-[1.06vw]">RION EZRA AND CARSON MALONE</p>
@@ -225,8 +228,8 @@ export default async function ItrdPage() {
 
       {/* Contact. */}
       <div
-        className="mt-[36.4vw] pb-[3.7vw] text-center md:mt-[36.4vw]"
-        style={{ ...COURIER, fontSize: vw(25), lineHeight: vw(33.5) }}
+        className={`mt-[36.4vw] pb-[8vw] text-center md:pb-[3.7vw] ${COURIER_CLS}`}
+        style={COURIER}
       >
         <p>Contact:</p>
         <p className="mt-[1.06vw]">

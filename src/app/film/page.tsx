@@ -100,9 +100,10 @@ export default async function FilmPage() {
     <div className="bg-black" style={{ color: OFF_WHITE }}>
       <h1 className="sr-only">Film</h1>
 
-      {/* The motion band: 18 looping frames, 6 across, flush to every edge. */}
+      {/* The motion band: 18 looping frames, 6 across on desktop and 2 across
+          with hairline gutters on mobile, flush to every edge. */}
       {bandMedia.length ? (
-        <div className="grid grid-cols-2 gap-[0.4vw] p-[0.4vw] md:grid-cols-6">
+        <div className="grid grid-cols-2 gap-[2px] p-[2px] md:grid-cols-6 md:gap-[0.4vw] md:p-[0.4vw]">
           {bandMedia.map((item, i) => (
             <FilmCell
               key={item._id}
@@ -115,31 +116,31 @@ export default async function FilmPage() {
       ) : null}
 
       <h2
-        className="type-display mt-[4.65vw] text-center"
-        style={{ fontSize: "4.1vw", lineHeight: 1, color: OFF_WHITE }}
+        className="type-display mt-[14.9vw] text-center text-[16.1vw] md:mt-[4.65vw] md:text-[4.1vw]"
+        style={{ lineHeight: 1, color: OFF_WHITE }}
       >
         Featured
       </h2>
 
-      <div className="mx-auto mt-[0.5vw] w-[92vw] md:w-[53.4vw]">
+      <div className="mx-auto mt-[10vw] w-[88vw] md:mt-[0.5vw] md:w-[53.4vw]">
         <LiteYouTube
           videoId={featured.videoId}
           title={featured.title}
           platform={featured.platform}
           poster={featuredPoster ?? undefined}
           blurDataURL={blurUrl(featured.poster)}
-          sizes="(max-width: 768px) 92vw, 53.4vw"
+          sizes="(max-width: 768px) 88vw, 53.4vw"
         />
       </div>
 
       {/* Two rows of giant credit marquee, running opposite directions. */}
-      <div className="mt-[2vw] overflow-hidden">
+      <div className="mt-[8vw] overflow-hidden [--mqf-fs:22.45vw] [--mqf-lh:1.03] md:mt-[2vw] md:[--mqf-fs:9.46vw] md:[--mqf-lh:1.15]">
         <Marquee
           text="EZ Dir. by"
           duration={32}
           gap="0.5em"
           className="type-display"
-          style={{ fontSize: "9.46vw", lineHeight: 1.15, color: OFF_WHITE }}
+          style={{ fontSize: "var(--mqf-fs)", lineHeight: "var(--mqf-lh)", color: OFF_WHITE }}
         />
         <Marquee
           text="EZ Dir. by"
@@ -147,23 +148,23 @@ export default async function FilmPage() {
           direction="right"
           gap="0.5em"
           className="type-display"
-          style={{ fontSize: "9.46vw", lineHeight: 1.15, color: OFF_WHITE }}
+          style={{ fontSize: "var(--mqf-fs)", lineHeight: "var(--mqf-lh)", color: OFF_WHITE }}
         />
       </div>
 
       <h2
-        className="type-display mt-[1vw] text-center"
-        style={{ fontSize: "4.16vw", lineHeight: 1, color: OFF_WHITE }}
+        className="type-display mt-[10vw] text-center text-[12.08vw] md:mt-[1vw] md:text-[4.16vw]"
+        style={{ lineHeight: 1, color: OFF_WHITE }}
       >
         Latest Work
       </h2>
 
-      <ul className="mt-[4.1vw] grid grid-cols-1 gap-x-[2.53vw] gap-y-[3.5vw] px-[4vw] pb-[6vw] md:grid-cols-2">
+      <ul className="mt-[8vw] grid grid-cols-2 gap-x-[2.53vw] gap-y-[6.7vw] px-[4vw] pb-[6vw] md:mt-[4.1vw] md:gap-y-[3.5vw]">
         {entries.map((entry, i) => {
           const thumbKey = FILM_THUMBNAIL_KEYS[entry.slug];
           const source = thumbKey ? byKey.get(thumbKey) : undefined;
           const thumb = source
-            ? toMediaProps(source, { sizes: "(max-width: 768px) 100vw, 44.7vw" })
+            ? toMediaProps(source, { sizes: "45vw" })
             : null;
 
           return (

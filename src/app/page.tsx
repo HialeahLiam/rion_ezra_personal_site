@@ -35,24 +35,26 @@ export default async function HomePage() {
     <>
       <h1 className="sr-only">Rion Ezra — Director, Producer, Photographer</h1>
 
-      <div className="relative">
-        {/* Empty canvas above the marquee band. The roles line sits at its
-            bottom edge, right of center — not at the top of the page. */}
-        <div className="relative h-[34.375vw]">
+      {/* Mobile values (first) are the live site at 375px; md: values are the
+          live site at 1504px. Marquee sizing rides CSS variables because the
+          track takes inline styles. */}
+      <div className="relative [--mq-fs:13.88vw] [--mq-lh:19.47vw] md:[--mq-fs:5.504vw] md:[--mq-lh:7.705vw]">
+        {/* Empty canvas above the marquee band. The roles line is centered on
+            mobile and sits right of center at the band's edge on desktop. */}
+        <div className="relative h-[90.66vw] md:h-[34.375vw]">
           <p
-            className="type-display absolute right-[11.835vw] bottom-[0.864vw]"
-            style={{ fontSize: "max(11px, 1.21vw)", lineHeight: 1 }}
+            className="type-display absolute inset-x-0 top-[30.13vw] text-center text-[3.013vw] leading-none md:inset-x-auto md:top-auto md:right-[11.835vw] md:bottom-[0.864vw] md:text-[max(11px,1.21vw)]"
           >
             Director | Producer | Photographer
           </p>
         </div>
 
         {/* The white band. The only surface-colored block on the page. */}
-        <Section band="surface" padded={false} className="relative z-0 py-[6.383vw]">
+        <Section band="surface" padded={false} className="relative z-0 py-[16.13vw] md:py-[6.383vw]">
           <Marquee
             text="ERROR 404:"
             className="type-display"
-            style={{ fontSize: "5.504vw", lineHeight: "7.705vw" }}
+            style={{ fontSize: "var(--mq-fs)", lineHeight: "var(--mq-lh)" }}
           />
         </Section>
 
@@ -61,7 +63,7 @@ export default async function HomePage() {
             scroll listener. Absolutely positioned over both bands; z-10 wins
             over the band's z-0 because both live in this stacking context. */}
         {hero ? (
-          <div className="absolute top-[13.231vw] left-[17.088vw] z-10 w-[38.83vw]">
+          <div className="absolute top-[67.73vw] left-[6.13vw] z-10 w-[76.8vw] md:top-[13.231vw] md:left-[17.088vw] md:w-[38.83vw]">
             <MediaItem {...hero} />
           </div>
         ) : null}

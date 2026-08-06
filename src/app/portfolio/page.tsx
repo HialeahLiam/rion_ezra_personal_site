@@ -25,8 +25,12 @@ export default async function PortfolioPage() {
   });
 
   return (
-    // 11px frame all round except the top, measured off the live grid.
-    <Section band="bg" padded={false} className="px-[11px] pb-[11px]">
+    // Frame and gutters measured off the live grid: 11px desktop, 2-3px mobile.
+    <Section
+      band="bg"
+      padded={false}
+      className="px-[3px] pb-[3px] [--masonry-gap:2px] md:px-[11px] md:pb-[11px] md:[--masonry-gap:11px]"
+    >
       {/* The live page carries no visible title — the grid is the page. The
           heading is here for screen readers and the document outline only. */}
       <h1 className="sr-only">Portfolio</h1>

@@ -92,11 +92,11 @@ export default async function WtfPage() {
     : null;
 
   return (
-    <div className="relative overflow-hidden md:min-h-[56.32vw]">
+    <div className="relative min-h-[194.6vw] overflow-hidden md:min-h-[56.32vw]">
       {/* The marquee, behind the photo, fading out toward both edges. */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-[70vw] z-0 md:top-[34.38vw]"
+        className="absolute inset-x-0 top-[133.6vw] z-0 [--mqw-fs:22.45vw] md:top-[34.38vw] md:[--mqw-fs:9.46vw]"
         style={{
           maskImage:
             "linear-gradient(to right, rgba(0,0,0,0.25), #000 28%, #000 72%, rgba(0,0,0,0.2))",
@@ -107,21 +107,21 @@ export default async function WtfPage() {
         <Marquee
           text="ERROR 404:"
           className="type-display"
-          style={{ fontSize: "9.46vw", lineHeight: 1.4 }}
+          style={{ fontSize: "var(--mqw-fs)", lineHeight: 1.4 }}
         />
       </div>
 
-      <div className="relative z-10 px-5 pt-8 md:absolute md:top-[8.18vw] md:left-[6.45vw] md:p-0">
+      <div className="relative z-10 pt-[27.7vw] text-center md:absolute md:top-[8.18vw] md:left-[6.45vw] md:p-0 md:text-left">
         <h1
-          className="type-display underline"
-          style={{ fontSize: "max(20px, 2.264vw)", lineHeight: 1.25 }}
+          className="type-display inline-block underline text-[6.87vw] md:text-[max(20px,2.264vw)]"
+          style={{ lineHeight: 1.25 }}
         >
           About <s>{title}</s>
         </h1>
       </div>
 
       <div
-        className="relative z-10 mt-6 px-5 font-accent text-[14px] leading-[1.35] text-ink md:absolute md:top-[13.63vw] md:left-[7.85vw] md:mt-0 md:w-[29.9vw] md:p-0 md:text-[1.016vw]"
+        className="relative z-10 mt-[10.1vw] px-[6.13vw] font-accent text-[4.16vw] leading-[1.35] text-ink md:absolute md:top-[13.63vw] md:left-[7.85vw] md:mt-0 md:w-[29.9vw] md:p-0 md:text-[1.016vw]"
       >
         {about?.bio?.length ? (
           <PortableText value={about.bio} components={bioComponents} />
@@ -154,7 +154,7 @@ export default async function WtfPage() {
       </div>
 
       {portrait ? (
-        <div className="relative z-10 mt-8 md:absolute md:top-[10.84vw] md:left-[40.09vw] md:mt-0 md:w-[50.8vw]">
+        <div className="relative z-10 mt-[18.4vw] ml-[28.8vw] w-[65.3vw] md:absolute md:top-[10.84vw] md:left-[40.09vw] md:mt-0 md:ml-0 md:w-[50.8vw]">
           <MediaItem {...portrait} />
         </div>
       ) : null}
