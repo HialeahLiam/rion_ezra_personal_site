@@ -23,7 +23,12 @@ export default async function HumanPage() {
   });
 
   return (
-    <Section band="bg" padded={false} className="pb-24">
+    // Frame and gutters measured off the live grid: 11px desktop, 2-3px mobile.
+    <Section
+      band="bg"
+      padded={false}
+      className="px-[3px] pb-[3px] [--masonry-gap:2px] md:px-[11px] md:pb-[11px] md:[--masonry-gap:11px]"
+    >
       <h1 className="sr-only">Human</h1>
       <MasonryGrid items={items} />
     </Section>

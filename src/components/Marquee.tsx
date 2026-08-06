@@ -13,6 +13,8 @@ type MarqueeProps = {
   gap?: string;
   /** Typography for the track. Defaults to the display treatment. */
   className?: string;
+  /** Inline overrides for the track — e.g. an exact vw font size. */
+  style?: CSSProperties;
 };
 
 /**
@@ -31,6 +33,7 @@ export default function Marquee({
   repeat = 4,
   gap = "0.4em",
   className = "type-display text-display-lg",
+  style,
 }: MarqueeProps) {
   const copies = Array.from({ length: repeat }, (_, i) => i);
 
@@ -58,6 +61,7 @@ export default function Marquee({
             animationDuration: `${duration}s`,
             animationDirection: direction === "right" ? "reverse" : "normal",
             gap,
+            ...style,
           } as CSSProperties
         }
       >

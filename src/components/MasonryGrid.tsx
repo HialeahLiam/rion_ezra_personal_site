@@ -66,7 +66,7 @@ export default function MasonryGrid({
   items,
   columns = 3,
   mobileColumns = 2,
-  gap = 12,
+  gap = 11,
   renderItem,
   className = "",
 }: MasonryGridProps) {
@@ -83,10 +83,14 @@ export default function MasonryGrid({
     );
   };
 
+  // The live grids run 11px gutters on desktop and 2px on mobile; a wrapper
+  // can override per breakpoint via --masonry-gap, else the prop applies.
+  const gapValue = `var(--masonry-gap, ${gap}px)`;
+
   const tree = (distribution: number[][], visibility: string) => (
-    <div className={`${visibility} w-full`} style={{ gap }}>
+    <div className={`${visibility} w-full`} style={{ gap: gapValue }}>
       {distribution.map((column, i) => (
-        <div key={i} className="flex min-w-0 flex-1 flex-col" style={{ gap }}>
+        <div key={i} className="flex min-w-0 flex-1 flex-col" style={{ gap: gapValue }}>
           {column.map(cell)}
         </div>
       ))}

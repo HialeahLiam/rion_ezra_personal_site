@@ -12,12 +12,18 @@
   --black: #000000;
   --overlay: rgba(40, 40, 42, 0.5);
 
-  /* Layout */
-  --header-height: 93px;
+  /* Layout. The live site's header is 82px under the 768px breakpoint. */
+  --header-height: 82px;
 
   /* Type */
   --tracking-display: -0.08em;
   --tracking-ui: 0.02em;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --header-height: 93px;
+  }
 }
 
 @theme inline {
