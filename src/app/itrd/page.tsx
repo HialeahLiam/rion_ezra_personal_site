@@ -30,10 +30,6 @@ export const metadata: Metadata = {
  * if Rion wants to edit it, it graduates to fields on the `series` document.
  */
 
-const vw = (px: number) => `${(px / 15.04).toFixed(3)}vw`;
-/** Page y-coordinates were measured with the 93px fixed header in view. */
-const vwY = (px: number) => vw(px - 93);
-
 const OFF_WHITE = "#F5F5F3";
 
 /** assetKeys of the frames the layout places by hand, in the itrd gallery. */
