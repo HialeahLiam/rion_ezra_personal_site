@@ -1,103 +1,51 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import LiteYouTube from "@/components/LiteYouTube";
-import MasonryGrid from "@/components/MasonryGrid";
-import RevealOnScroll from "@/components/RevealOnScroll";
-import Section from "@/components/Section";
-import { FILM_SIZES, blurUrl, imageUrl, toMasonryItems } from "@/lib/media";
+import MediaItem from "@/components/MediaItem";
+import { FILM_PAGE_STYLE } from "@/lib/film-index";
+import { blurUrl, imageUrl, toMediaProps } from "@/lib/media";
 import {
   getFilmProjectBySlug,
   getFilmSlugs,
   getGalleryBySlug,
-  getSeriesBySlug,
 } from "@/lib/sanity";
-import type {
-  FilmProject,
-  Gallery,
-  MediaItem as SanityMediaItem,
-  SanityImage,
-  Series,
-  VideoPlatform,
-} from "@/lib/sanity";
+import type { Gallery, MediaItem as SanityMediaItem, SanityImage } from "@/lib/sanity";
 
 /**
- * Every film page. Eight slugs — `247`, `itrd`, `intro`, `insane`, `eloise`,
- * `anticipation`, `better`, `imsrry` — served by one route.
+ * The seven film pages — `247`, `intro`, `insane`, `eloise`, `anticipation`,
+ * `better`, `imsrry` — served by one route. `/itrd`, the series pitch page,
+ * has its own static route with its own layout.
  *
  * They sit at the top level rather than under `/film/` because that is where
- * Squarespace put them and the URLs are live. This route is therefore the
- * site's catch-all: anything that is not a known static route lands here, and
- * anything that is not a known film 404s.
+ * Squarespace put them and the URLs are live.
+ *
+ * The layout is the live site's, measured at 1504px (÷15.04 for vw): a black
+ * page, two overlapping collage stills top right, the title in the page's own
+ * color centered over a centered uppercase synopsis on the left, a 1035×585
+ * embed, then a 6-column grid of 224×126 stills with 8px gaps inside 60px
+ * margins. The collage is the gallery's first two frames; the grid is the
+ * rest.
  */
 
 type Params = { project: string };
 
 export const dynamicParams = false;
 
+const vw = (px: number) => `${(px / 15.04).toFixed(3)}vw`;
+/** Page y-coordinates were measured with the 93px fixed header in view. */
+const vwY = (px: number) => vw(px - 93);
+
+const OFF_WHITE = "#F5F5F3";
+
 export async function generateStaticParams(): Promise<Params[]> {
   const slugs = await getFilmSlugs();
-  return slugs.map((project) => ({ project }));
-}
-
-/** A film project and a series hub render the same page; this is their union. */
-type Subject = {
-  title: string;
-  platform: VideoPlatform;
-  videoId: string;
-  /** A film's synopsis or a series' logline. */
-  blurb: string | null;
-  poster: SanityImage | null;
-  stillsSlug: string | null;
-  /** Set on episodes: the series they belong to. */
-  partOf: { slug: string; title: string } | null;
-  /** Set on a series hub: its episodes, in running order. */
-  episodes: FilmProject[];
-};
-
-async function resolve(slug: string): Promise<Subject | null> {
-  const [film, series] = await Promise.all([
-    getFilmProjectBySlug(slug),
-    getSeriesBySlug(slug),
-  ]);
-
-  if (series) {
-    // The series hub. `/itrd` is the one Vimeo embed on the site; the schema
-    // leaves platform optional on a series, so default it the same way a film
-    // does rather than assuming Vimeo for every future series.
-    if (!series.videoId) return null;
-    return {
-      title: series.title,
-      platform: series.platform ?? "youtube",
-      videoId: series.videoId,
-      blurb: series.logline,
-      poster: series.poster,
-      stillsSlug: series.stills?.slug ?? null,
-      partOf: null,
-      episodes: series.episodes ?? [],
-    };
-  }
-
-  if (!film) return null;
-
-  return {
-    title: film.title,
-    platform: film.platform,
-    videoId: film.videoId,
-    blurb: film.synopsis,
-    poster: film.poster,
-    stillsSlug: film.stills?.slug ?? null,
-    partOf: film.series,
-    episodes: [],
-  };
+  // `/itrd` is a static route with a bespoke layout — see app/itrd/page.tsx.
+  return slugs.filter((s) => s !== "itrd").map((project) => ({ project }));
 }
 
 /**
- * The frame shown before anyone presses play.
- *
- * Prefers whatever Rion set in the Studio. Falling back to the first still
- * matters most on `/itrd`: Vimeo exposes no thumbnail URL without an API call,
- * so an unposted Vimeo embed is a flat black rectangle.
+ * The frame shown before anyone presses play. Prefers whatever Rion set in
+ * the Studio, then falls back to the first gallery still.
  */
 function posterFor(
   poster: SanityImage | null,
@@ -120,16 +68,16 @@ export async function generateMetadata({
   params: Promise<Params>;
 }): Promise<Metadata> {
   const { project } = await params;
-  const subject = await resolve(project);
-  if (!subject) return { title: "Not found" };
+  const film = await getFilmProjectBySlug(project);
+  if (!film) return { title: "Not found" };
 
   return {
-    title: subject.title,
-    description: subject.blurb ?? undefined,
+    title: film.title,
+    description: film.synopsis ?? undefined,
     alternates: { canonical: `/${project}` },
     openGraph: {
-      title: `${subject.title} — Rion Ezra`,
-      description: subject.blurb ?? undefined,
+      title: `${film.title} — Rion Ezra`,
+      description: film.synopsis ?? undefined,
       type: "video.other",
       url: `/${project}`,
     },
@@ -142,88 +90,96 @@ export default async function ProjectPage({
   params: Promise<Params>;
 }) {
   const { project } = await params;
-  const subject = await resolve(project);
-  if (!subject) notFound();
+  const film = await getFilmProjectBySlug(project);
+  if (!film) notFound();
 
-  const stills = subject.stillsSlug
-    ? await getGalleryBySlug(subject.stillsSlug)
+  const style = FILM_PAGE_STYLE[project];
+  if (!style) notFound();
+
+  const stills = film.stills?.slug
+    ? await getGalleryBySlug(film.stills.slug)
     : null;
+  const media = stills?.media ?? [];
 
-  const poster = posterFor(subject.poster, stills);
+  const collageItems = media.slice(0, 2);
+  const gridItems = media.slice(2);
 
-  // Film frames are near-16:9 — around 95% of them across these eight pages.
-  // Two wide columns suit them; the three-up used on /portfolio would shrink
-  // each frame to a strip.
-  const items = toMasonryItems(stills?.media, {
-    sizes: FILM_SIZES,
-    priorityCount: 2,
-  });
+  const poster = posterFor(film.poster, stills);
 
   return (
-    <>
-      <Section band="bg" className="pt-10 pb-8 md:pt-14 md:pb-10">
-        {subject.partOf ? (
-          <Link
-            href={`/${subject.partOf.slug}`}
-            className="font-accent text-[10px] tracking-ui text-ink uppercase transition-colors duration-[140ms] ease-in-out hover:text-black md:text-[12px]"
+    <div className="bg-black" style={{ color: OFF_WHITE }}>
+      {/* Title + synopsis in the left column, collage stills to the right.
+          The zone's height runs to the embed's measured top. */}
+      <div className="relative" style={{ height: vwY(style.embedTop) }}>
+        {collageItems.map((item, i) => {
+          const props = toMediaProps(item, {
+            sizes: `${Math.round(style.collage[i][2] / 15.04)}vw`,
+            priority: true,
+          });
+          if (!props) return null;
+          const [x, y, w] = style.collage[i];
+          return (
+            <div
+              key={item._id}
+              className="absolute"
+              style={{ left: vw(x), top: vwY(y), width: vw(w), zIndex: i === 1 ? 10 : 0 }}
+            >
+              <MediaItem {...props} />
+            </div>
+          );
+        })}
+
+        <h1
+          className="type-display absolute left-[7.85vw] w-[26.33vw] text-center"
+          style={{
+            top: vwY(style.titleTop),
+            fontSize: vw(style.titlePx),
+            lineHeight: 1.3,
+            color: style.titleColor,
+          }}
+        >
+          {film.title}
+        </h1>
+
+        {film.synopsis ? (
+          <p
+            className="type-display absolute left-[7.85vw] w-[26.33vw] text-center"
+            style={{
+              top: vwY(style.synopsisTop),
+              fontSize: vw(16),
+              lineHeight: vw(20.8),
+              color: OFF_WHITE,
+            }}
           >
-            ← {subject.partOf.title}
-          </Link>
-        ) : null}
-
-        <h1 className="type-display mt-3 text-display-lg">{subject.title}</h1>
-
-        {subject.blurb ? (
-          <p className="mt-6 max-w-[52ch] text-[17.8px] leading-[1.4] tracking-ui text-ink md:text-[30px]">
-            {subject.blurb}
+            {film.synopsis}
           </p>
         ) : null}
-      </Section>
+      </div>
 
-      <Section band="surface" padded={false} className="pb-10">
+      <div className="mx-auto w-[92vw] md:w-[68.82vw]">
         <LiteYouTube
-          videoId={subject.videoId}
-          title={subject.title}
-          platform={subject.platform}
+          videoId={film.videoId}
+          title={film.title}
+          platform={film.platform}
           poster={poster.src}
           blurDataURL={poster.blur}
-          sizes="100vw"
+          sizes="(max-width: 768px) 92vw, 68.8vw"
         />
-      </Section>
+      </div>
 
-      {subject.episodes.length ? (
-        <Section band="bg" className="py-12 md:py-16">
-          <h2 className="font-accent text-[18.2px] tracking-ui text-ink uppercase md:text-[25px]">
-            Episodes
-          </h2>
-          <ol className="mt-6 border-t border-ink/15">
-            {subject.episodes.map((episode) => (
-              <li key={episode.slug} className="border-b border-ink/15">
-                <Link
-                  href={`/${episode.slug}`}
-                  className="flex items-baseline gap-4 py-4 transition-colors duration-[140ms] ease-in-out hover:text-black"
-                >
-                  <span className="font-accent text-[12px] tracking-ui text-ink md:text-[18.2px]">
-                    {String(episode.episodeNumber ?? "").padStart(2, "0")}
-                  </span>
-                  <span className="type-display text-[22px] md:text-[30px]">
-                    {episode.title}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </Section>
-      ) : null}
-
-      {items.length ? (
-        <Section band={subject.episodes.length ? "surface" : "bg"} padded={false} className="pb-24">
-          <RevealOnScroll>
-            <h2 className="sr-only">Stills</h2>
-            <MasonryGrid items={items} columns={2} mobileColumns={1} />
-          </RevealOnScroll>
-        </Section>
-      ) : null}
-    </>
+      {gridItems.length ? (
+        <div className="mt-[10.97vw] grid grid-cols-2 gap-[0.53vw] px-[4vw] pb-[4vw] md:grid-cols-6">
+          {gridItems.map((item) => {
+            const props = toMediaProps(item, {
+              sizes: "(max-width: 768px) 50vw, 15vw",
+            });
+            if (!props) return null;
+            return <MediaItem key={item._id} {...props} aspectRatio={16 / 9} />;
+          })}
+        </div>
+      ) : (
+        <div className="pb-[4vw]" />
+      )}
+    </div>
   );
 }
