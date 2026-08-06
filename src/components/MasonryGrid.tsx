@@ -66,7 +66,7 @@ export default function MasonryGrid({
   items,
   columns = 3,
   mobileColumns = 2,
-  gap = 12,
+  gap = 11,
   renderItem,
   className = "",
 }: MasonryGridProps) {

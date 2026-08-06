@@ -23,7 +23,8 @@ export default async function HumanPage() {
   });
 
   return (
-    <Section band="bg" padded={false} className="pb-24">
+    // 11px frame all round except the top, measured off the live grid.
+    <Section band="bg" padded={false} className="px-[11px] pb-[11px]">
       <h1 className="sr-only">Human</h1>
       <MasonryGrid items={items} />
     </Section>
